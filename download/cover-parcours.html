@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<style>
+@page {
+  size: 794px 1123px;
+  margin: 0;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 794px;
+  height: 1123px;
+  background: #1c1e1f;
+  overflow: hidden;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+.cover {
+  position: relative;
+  width: 794px;
+  height: 1123px;
+  background: linear-gradient(160deg, #1c1e1f 0%, #2a2d2f 40%, #1c1e1f 100%);
+}
+.accent-line {
+  position: absolute;
+  top: 180px;
+  left: 80px;
+  width: 4px;
+  height: 320px;
+  background: #b64620;
+}
+.kicker {
+  position: absolute;
+  top: 190px;
+  left: 104px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.hero {
+  position: absolute;
+  top: 230px;
+  left: 104px;
+  width: 600px;
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #ffffff;
+}
+.hero .accent {
+  color: #b64620;
+}
+.meta {
+  position: absolute;
+  top: 440px;
+  left: 104px;
+  font-size: 18px;
+  color: rgba(255,255,255,0.65);
+  line-height: 1.6;
+}
+.summary-box {
+  position: absolute;
+  top: 540px;
+  left: 80px;
+  width: 634px;
+  padding: 24px 28px;
+  background: rgba(255,255,255,0.06);
+  border-left: 4px solid #b64620;
+  border-radius: 0 6px 6px 0;
+}
+.summary-box p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: rgba(255,255,255,0.72);
+}
+.domains-list {
+  position: absolute;
+  top: 720px;
+  left: 80px;
+  width: 634px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.domain-tag {
+  padding: 6px 14px;
+  background: rgba(182, 70, 32, 0.15);
+  border: 1px solid rgba(182, 70, 32, 0.35);
+  border-radius: 4px;
+  font-size: 12px;
+  color: rgba(255,255,255,0.8);
+  letter-spacing: 0.5px;
+}
+.footer-info {
+  position: absolute;
+  bottom: 60px;
+  left: 80px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.35);
+  letter-spacing: 1px;
+}
+.footer-line {
+  position: absolute;
+  bottom: 90px;
+  left: 80px;
+  width: 200px;
+  height: 1px;
+  background: rgba(255,255,255,0.15);
+}
+.watermark {
+  position: absolute;
+  bottom: 30px;
+  right: 60px;
+  font-size: 80px;
+  font-weight: 900;
+  color: rgba(255,255,255,0.03);
+  letter-spacing: -2px;
+}
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="accent-line"></div>
+  <div class="kicker">DOCUMENT PRODUIT</div>
+  <div class="hero">
+    <span class="accent">TechPath Pro</span><br>
+    Parcours de<br>Formation
+  </div>
+  <div class="meta">Structure complete de debutant a expert</div>
+  <div class="summary-box">
+    <p>Ce document definit les parcours de formation complets pour 15 domaines techniques strategiques, structures en 6 niveaux de progression de la decouverte jusqu'a l'expertise mission-ready, incluant modules, exercices, projets, preparation mission et entretiens.</p>
+  </div>
+  <div class="domains-list">
+    <div class="domain-tag">Data Engineer</div>
+    <div class="domain-tag">Cloud Engineer</div>
+    <div class="domain-tag">DevOps / Platform</div>
+    <div class="domain-tag">BI / Analytics</div>
+    <div class="domain-tag">SQL</div>
+    <div class="domain-tag">Python</div>
+    <div class="domain-tag">dbt</div>
+    <div class="domain-tag">Airflow</div>
+    <div class="domain-tag">Spark</div>
+    <div class="domain-tag">Kafka</div>
+    <div class="domain-tag">Snowflake</div>
+    <div class="domain-tag">BigQuery</div>
+    <div class="domain-tag">AWS</div>
+    <div class="domain-tag">Azure</div>
+    <div class="domain-tag">GCP</div>
+  </div>
+  <div class="footer-line"></div>
+  <div class="footer-info">V1 — AVRIL 2026</div>
+  <div class="watermark">TECHPATH</div>
+</div>
+</body>
+</html>

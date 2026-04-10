@@ -75,3 +75,22 @@ Stage Summary:
 - Each parcours has 9 subsections (vue d'ensemble, niveaux, modules, exercices, projet final, production, mission, entretien, livrables)
 - 60+ tables across all parcours
 - French language throughout
+---
+Task ID: 3
+Agent: Main Agent
+Task: Generate complete training path structures PDF for 15 technical domains
+
+Work Log:
+- Created Python script framework with ReportLab (fonts, palette, styles, TOC template)
+- Defined 6 detailed domains inline (Data Engineer, Cloud Engineer, DevOps/Platform Engineer, BI/Analytics Engineer, SQL, Python)
+- Created separate data file for remaining 9 domains (dbt, Airflow, Spark, Kafka, Snowflake, BigQuery, AWS, Azure, GCP)
+- Fixed French apostrophe syntax issues in Python strings
+- Generated cover page HTML and rendered via html2poster.js
+- Merged cover + body PDFs via pypdf
+- Final output: 103 pages, 421 KB
+
+Stage Summary:
+- Generated /home/z/my-project/download/techpath-pro-parcours-formation-final.pdf (103 pages)
+- Covers all 15 domains with 13 subsections each
+- Each domain includes: overview, modules, prerequisites, objectives, training docs, exercises, mini-projects, final project, production deployment, industrialization, mission prep, interview prep, deliverables
+- 6-level progression system (N0-N5) from Discovery to Expert/Mission-Ready
