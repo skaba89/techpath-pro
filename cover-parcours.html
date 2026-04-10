@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 0; }
+  body { margin: 0; padding: 0; font-family: 'Helvetica Neue', Arial, sans-serif; }
+  .cover {
+    width: 210mm; height: 297mm;
+    background: linear-gradient(135deg, #2C3E50 0%, #1a252f 60%, #34495E 100%);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    color: white; text-align: center; position: relative; overflow: hidden;
+  }
+  .cover::before {
+    content: ''; position: absolute; top: -50%; right: -30%;
+    width: 600px; height: 600px; border-radius: 50%;
+    background: rgba(192, 57, 43, 0.08);
+  }
+  .cover::after {
+    content: ''; position: absolute; bottom: -40%; left: -20%;
+    width: 500px; height: 500px; border-radius: 50%;
+    background: rgba(192, 57, 43, 0.05);
+  }
+  .brand { font-size: 14px; letter-spacing: 6px; text-transform: uppercase;
+    color: #C0392B; margin-bottom: 20px; font-weight: 600; position: relative; z-index: 1; }
+  .title { font-size: 36px; font-weight: 700; margin: 10px 0; position: relative; z-index: 1;
+    line-height: 1.2; }
+  .subtitle { font-size: 18px; font-weight: 300; color: #BDC3C7; margin: 15px 0;
+    position: relative; z-index: 1; max-width: 80%; line-height: 1.4; }
+  .domains { font-size: 12px; color: #95A5A6; margin-top: 30px;
+    position: relative; z-index: 1; max-width: 85%; line-height: 1.8; }
+  .divider { width: 80px; height: 3px; background: #C0392B; margin: 25px auto;
+    position: relative; z-index: 1; }
+  .version { font-size: 11px; color: #7F8C8D; margin-top: 40px;
+    position: relative; z-index: 1; letter-spacing: 2px; }
+  .logo-mark { width: 60px; height: 60px; border: 3px solid #C0392B;
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 800; color: #C0392B; margin-bottom: 25px;
+    position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="logo-mark">TP</div>
+  <div class="brand">TechPath Pro</div>
+  <div class="title">Parcours de Formation Complets</div>
+  <div class="divider"></div>
+  <div class="subtitle">Structures détaillées de débutant à expert — 15 domaines techniques</div>
+  <div class="domains">
+    Data Engineer · Cloud Engineer · DevOps / Platform Engineer · BI / Analytics Engineer<br>
+    SQL · Python · dbt · Airflow · Spark · Kafka<br>
+    Snowflake · BigQuery · AWS · Azure · GCP
+  </div>
+  <div class="version">V1 — AVRIL 2026</div>
+</div>
+</body>
+</html>
