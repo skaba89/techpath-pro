@@ -49,3 +49,29 @@ Stage Summary:
 - 24 tables throughout the document
 - French language throughout
 - Professional color palette and typography applied
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Generate complete training curricula for 15 technical domains
+
+Work Log:
+- Generated color palette via palette.cascade
+- Created cover HTML with Corporate Editorial template style
+- Validated cover HTML (passed), rendered via html2poster.js
+- Wrote PDF generation script in 2 parts (part1: parcours 1-8, part2: parcours 9-15)
+- Combined scripts into single executable file
+- Verified Python syntax (no errors)
+- Generated body PDF: 66 pages, 262 KB
+- QA check: 11/12 passed (1 minor page size warning)
+- Merged cover + body via pypdf: 67 pages total
+- Applied metadata branding
+- Final QA: all checks passed
+
+Stage Summary:
+- Output: /home/z/my-project/download/techpath-pro-parcours-formation-final.pdf
+- 67 pages, 347 KB
+- 15 parcours de formation complets (Data Eng, Cloud Eng, DevOps, BI, SQL, Python, dbt, Airflow, Spark, Kafka, Snowflake, BigQuery, AWS, Azure, GCP)
+- Each parcours has 9 subsections (vue d'ensemble, niveaux, modules, exercices, projet final, production, mission, entretien, livrables)
+- 60+ tables across all parcours
+- French language throughout
