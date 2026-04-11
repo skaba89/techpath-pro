@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  passwordHash  String
+  avatar        String?
+  role          String   @default("learner")
+  plan          String   @default("starter")
+  xp            Int      @default(0)
+  level         Int      @default(0)
+  streak        Int      @default(0)
+  lastActiveAt  DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  progress      UserProgress[]
+  documents     Document[]
+  certificates  Certificate[]
+  notifications Notification[]
+  badges        Badge[]
+  quizAttempts  QuizAttempt[]
+}
+
+model Path {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  title         String
+  domain        String
+  category      String
+  description   String
+  icon          String
+  levelCount    Int      @default(6)
+  durationWeeks Int
+  difficulty    String
+  modulesCount  Int
+  color         String
+  order         Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  modules   Module[]
+  documents Document[]
+}
+
+model Module {
+  id          String   @id @default(cuid())
+  pathId      String
+  level       Int
+  title       String
+  type        String
+  durationMin Int
+  order       Int      @default(0)
+  content     String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  path         Path           @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  progress     UserProgress[]
+  quizAttempts QuizAttempt[]
+}
+
+model UserProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  moduleId    String
+  pathId      String
+  status      String    @default("not_started")
+  score       Int?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleId])
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  userId    String
+  pathId    String?
+  title     String
+  type      String
+  content   String
+  status    String   @default("draft")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  path Path? @relation(fields: [pathId], references: [id])
+}
+
+model Certificate {
+  id         String   @id @default(cuid())
+  userId     String
+  pathId     String?
+  title      String
+  level      Int
+  issuedAt   DateTime @default(now())
+  certNumber String   @unique
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("info")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  icon        String
+  description String
+  earnedAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  userId      String
+  moduleId    String
+  score       Int
+  maxScore    Int
+  answers     String
+  completedAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleId])
+}
