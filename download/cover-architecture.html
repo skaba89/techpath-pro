@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@page { size: A4; margin: 0; }
+body { margin: 0; padding: 0; font-family: 'Helvetica', Arial, sans-serif; }
+.cover {
+  width: 210mm; height: 297mm;
+  background: linear-gradient(135deg, #2C3E50 0%, #34495E 50%, #2C3E50 100%);
+  color: white; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 40mm 25mm; box-sizing: border-box;
+}
+.badge {
+  background: #E07A5F; color: white; padding: 6px 24px; border-radius: 3px;
+  font-size: 11pt; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 15mm;
+}
+.title { font-size: 32pt; font-weight: bold; line-height: 1.2; margin-bottom: 8mm; }
+.subtitle { font-size: 14pt; opacity: 0.85; line-height: 1.5; margin-bottom: 20mm; max-width: 140mm; }
+.meta { font-size: 9pt; opacity: 0.6; margin-top: 10mm; }
+.divider { width: 60mm; height: 1px; background: #E07A5F; margin: 8mm auto; }
+.version { font-size: 10pt; opacity: 0.7; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="badge">Document Produit</div>
+  <div class="title">TechPath Pro</div>
+  <div class="divider"></div>
+  <div class="subtitle">Architecture Technique<br/>et Specifications d'Implementation</div>
+  <div class="subtitle" style="font-size:10pt; opacity:0.7; margin-top:0;">
+    Architecture complete du SaaS : infrastructure, APIs, base de donnees,<br/>
+    securite, CI/CD, monitoring et roadmap technique V1
+  </div>
+  <div class="meta">Version 1.0 — Avril 2026</div>
+  <div class="version">Confidentiel — Usage interne</div>
+</div>
+</body>
+</html>
