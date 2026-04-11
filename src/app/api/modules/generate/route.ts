@@ -91,9 +91,9 @@ Génère un contenu riche et détaillé avec les 3 versions pédagogiques et au 
     } catch {
       content = {
         versions: {
-          ultra_simple: { sections: [{ title: module.title, content: aiContent, type: 'text' }] },
-          pratique: { sections: [{ title: module.title, content: aiContent, type: 'text' }] },
-          professionnel: { sections: [{ title: module.title, content: aiContent, type: 'text' }] },
+          ultra_simple: { sections: [{ title: moduleData.title, content: aiContent, type: 'text' }] },
+          pratique: { sections: [{ title: moduleData.title, content: aiContent, type: 'text' }] },
+          professionnel: { sections: [{ title: moduleData.title, content: aiContent, type: 'text' }] },
         },
         quiz: [],
         metadata: { wordCount: aiContent.split(/\s+/).length, estimatedReadTime: `${Math.ceil(aiContent.split(/\s+/).length / 200)} min` },
