@@ -15,8 +15,8 @@ export async function POST(request: Request) {
     }
 
     // Get module info
-    const module = await db.module.findUnique({ where: { id: moduleId } });
-    if (!module) {
+    const moduleData = await db.module.findUnique({ where: { id: moduleId } });
+    if (!moduleData) {
       return NextResponse.json({ success: false, message: 'Module non trouvé' }, { status: 404 });
     }
 
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         create: {
           userId,
           moduleId,
-          pathId: module.pathId,
+          pathId: moduleData.pathId,
           status: 'completed',
           score,
           completedAt: new Date(),
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       });
 
       // Award XP
-      const xpGain = module.type === 'project' ? 50 : module.type === 'quiz' ? 30 : 20;
+      const xpGain = moduleData.type === 'project' ? 50 : moduleData.type === 'quiz' ? 30 : 20;
       await db.user.update({
         where: { id: userId },
         data: {
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
         correctAnswers,
         totalQuestions,
         passed,
-        xpGained: passed ? (module.type === 'project' ? 50 : module.type === 'quiz' ? 30 : 20) : 0,
+        xpGained: passed ? (moduleData.type === 'project' ? 50 : moduleData.type === 'quiz' ? 30 : 20) : 0,
         answers: parsedAnswers,
       },
     });

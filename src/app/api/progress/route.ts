@@ -101,9 +101,9 @@ export async function POST(request: Request) {
 
     // Update user XP if completed
     if (status === 'completed') {
-      const module = await db.module.findUnique({ where: { id: moduleId } });
-      if (module) {
-        const xpGain = module.type === 'project' ? 50 : module.type === 'quiz' ? 30 : 20;
+      const mod = await db.module.findUnique({ where: { id: moduleId } });
+      if (mod) {
+        const xpGain = mod.type === 'project' ? 50 : mod.type === 'quiz' ? 30 : 20;
         await db.user.update({
           where: { id: userId },
           data: {

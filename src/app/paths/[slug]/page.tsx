@@ -108,7 +108,7 @@ export default function PathDetailPage() {
           <h2 className="text-lg font-bold text-primary mb-4">Modules — Niveau {activeLevel}</h2>
           <div className="space-y-3">
             {modules.map((mod, i) => (
-              <div key={mod.id} className="flex items-center gap-4 p-4 rounded-xl bg-white border border-border hover:border-accent/20 hover:shadow-sm transition group">
+              <Link key={mod.id} href={`/learn/${mod.id}`} className="flex items-center gap-4 p-4 rounded-xl bg-white border border-border hover:border-accent/20 hover:shadow-sm transition group">
                 <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center font-bold text-primary text-sm shrink-0">{i + 1}</div>
                 <div className="flex-1 min-w-0">
                   <h4 className="text-sm font-medium text-primary group-hover:text-accent transition truncate">{mod.title}</h4>
@@ -120,9 +120,9 @@ export default function PathDetailPage() {
                 {mod.completed ? (
                   <span className="px-3 py-1 rounded-full bg-success/10 text-success text-xs font-medium">Complété</span>
                 ) : (
-                  <span className="px-3 py-1 rounded-full bg-primary/5 text-text-light text-xs font-medium">À faire</span>
+                  <span className="px-3 py-1 rounded-full bg-primary/5 text-text-light text-xs font-medium group-hover:bg-accent/10 group-hover:text-accent transition">Commencer →</span>
                 )}
-              </div>
+              </Link>
             ))}
           </div>
         </div>

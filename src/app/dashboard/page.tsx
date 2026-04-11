@@ -56,12 +56,24 @@ interface CertificateItem {
   pathId: string | null;
 }
 
+interface NotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  read: boolean;
+  createdAt: string;
+}
+
 const navItems = [
   { label: 'Tableau de bord', icon: '📊', href: '/dashboard', tab: 'overview' },
   { label: 'Mes Parcours', icon: '📚', href: '/paths', tab: null },
   { label: 'Mes Documents', icon: '📄', href: '/documents', tab: null },
   { label: 'Certificats', icon: '🏅', href: '/certificates', tab: null },
   { label: 'Assistant IA', icon: '🤖', href: '/assistant', tab: null },
+  { label: 'Classement', icon: '🏆', href: '/leaderboard', tab: null },
+  { label: 'Mon Profil', icon: '👤', href: '/profile', tab: null },
+  { label: 'Abonnement', icon: '💳', href: '/subscription', tab: null },
   { label: 'Paramètres', icon: '⚙️', href: '', tab: 'settings' },
 ];
 
@@ -95,6 +107,9 @@ export default function DashboardPage() {
   const [progress, setProgress] = useState<ProgressData | null>(null);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [certificates, setCertificates] = useState<CertificateItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [showNotifPanel, setShowNotifPanel] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const loadUser = useCallback(() => {
@@ -144,6 +159,34 @@ export default function DashboardPage() {
     }
   }, []);
 
+  const fetchNotifications = useCallback(async (userId: string) => {
+    try {
+      const res = await fetch('/api/notifications', {
+        headers: { 'x-user-id': userId },
+      });
+      const data = await res.json();
+      if (data.success) {
+        setNotifications(data.notifications);
+        setUnreadCount(data.unreadCount);
+      }
+    } catch (e) {
+      console.error('Failed to fetch notifications:', e);
+    }
+  }, []);
+
+  const markAllRead = async () => {
+    if (!user) return;
+    try {
+      await fetch('/api/notifications', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'x-user-id': user.id },
+        body: JSON.stringify({ markAll: true }),
+      });
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+      setUnreadCount(0);
+    } catch { /* empty */ }
+  };
+
   useEffect(() => {
     const userData = loadUser();
     if (userData) {
@@ -151,9 +194,10 @@ export default function DashboardPage() {
         fetchProgress(userData.id),
         fetchDocuments(userData.id),
         fetchCertificates(userData.id),
+        fetchNotifications(userData.id),
       ]).finally(() => setLoading(false));
     }
-  }, [loadUser, fetchProgress, fetchDocuments, fetchCertificates]);
+  }, [loadUser, fetchProgress, fetchDocuments, fetchCertificates, fetchNotifications]);
 
   const handleLogout = () => {
     localStorage.removeItem('techpath_user');
@@ -218,8 +262,11 @@ export default function DashboardPage() {
             <div className="text-xs text-white/60 mt-1">
               {user.plan === 'pro' ? 'Accès illimité à toutes les fonctionnalités' : 'Passez à Pro pour débloquer tout le contenu'}
             </div>
-            {user.plan !== 'pro' && (
-              <button className="mt-2 w-full py-2 rounded-lg bg-accent text-white text-xs font-semibold hover:bg-accent-light transition">Upgrade →</button>
+            {user.plan !== 'pro' && user.plan !== 'enterprise' && (
+              <Link href="/subscription" className="block mt-2 w-full py-2 rounded-lg bg-accent text-white text-xs font-semibold hover:bg-accent-light transition text-center">Upgrade →</Link>
+            )}
+          {user.role === 'admin' && (
+              <Link href="/admin" className="block mt-2 w-full py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition text-center">🛡️ Admin Panel</Link>
             )}
           </div>
         </div>
@@ -239,7 +286,49 @@ export default function DashboardPage() {
             </button>
             <div className="text-sm text-text-light">Bonjour, <span className="font-medium text-primary">{user.name}</span></div>
           </div>
-          <button onClick={handleLogout} className="text-sm text-text-light hover:text-accent transition">Déconnexion</button>
+          <div className="flex items-center gap-4">
+            {/* Notification bell */}
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifPanel(!showNotifPanel)}
+                className="relative p-2 rounded-lg hover:bg-bg transition"
+              >
+                <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-accent text-white text-[10px] font-bold flex items-center justify-center">{unreadCount}</span>
+                )}
+              </button>
+              {/* Notifications dropdown */}
+              {showNotifPanel && (
+                <div className="absolute right-0 top-12 w-80 bg-white rounded-2xl border border-border shadow-xl z-50 max-h-[400px] overflow-hidden">
+                  <div className="flex items-center justify-between p-4 border-b border-border">
+                    <span className="font-bold text-primary text-sm">Notifications</span>
+                    {unreadCount > 0 && (
+                      <button onClick={markAllRead} className="text-xs text-accent hover:text-accent-light transition">Tout marquer comme lu</button>
+                    )}
+                  </div>
+                  <div className="overflow-y-auto max-h-[320px] divide-y divide-border">
+                    {notifications.length === 0 ? (
+                      <div className="p-6 text-center text-text-light text-sm">Aucune notification</div>
+                    ) : notifications.map(n => (
+                      <div key={n.id} className={`p-4 transition ${!n.read ? 'bg-accent/5' : 'hover:bg-bg/50'}`}>
+                        <div className="flex items-start gap-2">
+                          <span className="text-lg shrink-0">{n.type === 'achievement' ? '🏆' : n.type === 'certificate' ? '🏅' : n.type === 'recommendation' ? '💡' : n.type === 'content' ? '📚' : '🔔'}</span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-primary">{n.title}</p>
+                            <p className="text-xs text-text-light mt-0.5">{n.message}</p>
+                            <p className="text-[10px] text-text-light mt-1">{new Date(n.createdAt).toLocaleDateString('fr-FR')}</p>
+                          </div>
+                          {!n.read && <div className="w-2 h-2 rounded-full bg-accent shrink-0 mt-1.5" />}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <button onClick={handleLogout} className="text-sm text-text-light hover:text-accent transition">Déconnexion</button>
+          </div>
         </header>
 
         <main className="p-4 sm:p-6 lg:p-8">
@@ -361,6 +450,27 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
+                  {/* Weekly activity chart */}
+                  <div className="p-5 rounded-2xl bg-white border border-border">
+                    <h2 className="text-lg font-bold text-primary mb-4">Activité cette semaine</h2>
+                    <div className="flex items-end gap-3 h-32">
+                      {[
+                        { day: 'Lun', val: 3 },
+                        { day: 'Mar', val: 5 },
+                        { day: 'Mer', val: 2 },
+                        { day: 'Jeu', val: 7 },
+                        { day: 'Ven', val: 4 },
+                        { day: 'Sam', val: 1 },
+                        { day: 'Dim', val: 0 },
+                      ].map((d, i) => (
+                        <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                          <div className="w-full rounded-t-md bg-gradient-to-t from-accent/80 to-accent transition-all" style={{ height: `${Math.max((d.val / 7) * 100, 4)}%` }} />
+                          <span className="text-[10px] text-text-light">{d.day}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                   {/* Quick actions + Recent activity */}
                   <div className="grid lg:grid-cols-2 gap-8">
                     {/* Quick actions */}
@@ -371,6 +481,8 @@ export default function DashboardPage() {
                           { label: 'Générer un document', icon: '📄', href: '/documents' },
                           { label: 'Continuer à apprendre', icon: '📚', href: '/paths' },
                           { label: 'Assistant IA', icon: '🤖', href: '/assistant' },
+                          { label: 'Classement', icon: '🏆', href: '/leaderboard' },
+                          { label: 'Mon profil', icon: '👤', href: '/profile' },
                           { label: 'Mes certificats', icon: '🏅', href: '/certificates' },
                         ].map((action, i) => (
                           <Link key={i} href={action.href} className="p-4 rounded-2xl bg-white border border-border hover:border-accent/30 hover:shadow-md transition-all text-center group">
@@ -429,12 +541,10 @@ export default function DashboardPage() {
                     <h2 className="text-lg font-bold text-primary mb-4">Abonnement</h2>
                     <div className="flex items-center justify-between p-4 rounded-xl bg-primary/5">
                       <div>
-                        <div className="font-bold text-primary">Plan {user.plan === 'pro' ? 'Pro' : 'Starter'}</div>
-                        <div className="text-sm text-text-light">{user.plan === 'pro' ? '59€/mois · Accès illimité' : '29€/mois · 3 parcours'}</div>
+                        <div className="font-bold text-primary">Plan {user.plan === 'pro' ? 'Pro' : user.plan === 'enterprise' ? 'Enterprise' : 'Starter'}</div>
+                        <div className="text-sm text-text-light">{user.plan === 'pro' ? '59€/mois · Accès illimité' : user.plan === 'enterprise' ? 'Sur devis' : '29€/mois · 3 parcours'}</div>
                       </div>
-                      {user.plan !== 'pro' && (
-                        <button className="px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-accent-light transition">Upgrade →</button>
-                      )}
+                      <Link href="/subscription" className="px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-accent-light transition">{user.plan === 'pro' ? 'Gérer →' : 'Upgrade →'}</Link>
                     </div>
                   </div>
 
