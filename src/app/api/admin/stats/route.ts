@@ -29,7 +29,7 @@ export async function GET() {
         title: true,
         icon: true,
         color: true,
-        _count: { select: { progress: true } },
+        _count: { select: { modules: true } },
       },
     });
 

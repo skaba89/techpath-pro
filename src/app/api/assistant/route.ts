@@ -56,14 +56,17 @@ Règles :
 - Réponds de manière concise mais complète`;
 
     // Build messages array for the API
-    const messages = [
+    const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
       { role: 'system', content: systemPrompt },
     ];
 
     // Add conversation history
     if (history && Array.isArray(history)) {
       for (const msg of history.slice(-10)) { // Keep last 10 messages
-        messages.push({ role: msg.role, content: msg.content });
+        const role = msg.role as 'user' | 'assistant';
+        if (role === 'user' || role === 'assistant') {
+          messages.push({ role, content: msg.content });
+        }
       }
     }
 
