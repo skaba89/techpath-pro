@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
 
 export async function GET(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    const userId = auth.userId;
 
     const progress = await db.userProgress.findMany({
       where: { userId },
@@ -28,8 +28,8 @@ export async function GET(request: Request) {
       Object.entries(byPath).map(async ([pathId, items]) => {
         const path = await db.path.findUnique({ where: { id: pathId } });
         const totalModules = await db.module.count({ where: { pathId } });
-        const completedCount = items.filter(i => i.status === 'completed').length;
-        const currentLevel = Math.max(...items.filter(i => i.status === 'completed').map(i => i.module.level), 0);
+        const completedCount = items.filter((i: { status: string }) => i.status === 'completed').length;
+        const currentLevel = Math.max(...items.filter((i: { status: string }) => i.status === 'completed').map((i: { module: { level: number } }) => i.module.level), 0);
         const progressPercent = totalModules > 0 ? Math.round((completedCount / totalModules) * 100) : 0;
 
         return {
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
     );
 
     // Overall stats
-    const totalCompleted = progress.filter(p => p.status === 'completed').length;
+    const totalCompleted = progress.filter((p: { status: string }) => p.status === 'completed').length;
     const user = await db.user.findUnique({ where: { id: userId } });
 
     return NextResponse.json({
@@ -69,10 +69,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    const userId = auth.userId;
 
     const { moduleId, pathId, status, score } = await request.json();
 

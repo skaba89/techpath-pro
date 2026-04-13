@@ -1,50 +1,28 @@
 ---
-Task ID: 1
+Task ID: 3
 Agent: Main Agent
-Task: Build TechPath Pro SaaS Application
+Task: Phase 1 — Fondations Sécurité & Auth
 
 Work Log:
-- Examined existing project: Next.js 16 + Prisma SQLite + shadcn/ui
-- Found existing pages: landing, login, register, dashboard, paths, documents, assistant, certificates
-- Found existing API routes: auth, paths, progress, documents, certificates, assistant
-- Updated Prisma schema with 3 new models: Notification, Badge, QuizAttempt
-- Added new relations to User and Module models
-- Reseeded database with demo user, leaderboard users, notifications, badges, certificates
-- Created 8 new API routes: leaderboard, notifications, profile, admin/stats, admin/users, modules/[id], modules/generate, quiz
-- Created 5 new pages: learn/[moduleId], leaderboard, profile, subscription, admin
-- Updated dashboard with notification bell, weekly activity chart, new sidebar links
-- Updated paths/[slug] to link modules to /learn/[moduleId]
-- Fixed ESLint errors: renamed `module` variables, disabled set-state-in-effect rule
-- All lint checks pass
-- Fixed bug in modules/generate route (module.title → moduleData.title)
-- Installed Prisma v5 (downgraded from v7 for schema compatibility)
-- Ran prisma generate and db push successfully
-- Seeded database: 11 users, 15 paths, 270 modules, 3 documents, 2 certificates, 5 notifications, 5 badges, 33 progress records
-- Demo server starts successfully with Next.js 16.2.3 + Turbopack
+- Installed jose and cookie packages for JWT
+- Created /src/lib/auth.ts with JWT utilities (createToken, verifyToken, getAuthFromRequest, setSessionCookie, clearSessionCookie)
+- Created /src/lib/api-auth.ts helper (getAuthenticatedUser, unauthorizedResponse, forbiddenResponse)
+- Updated /src/app/api/auth/login/route.ts to issue JWT and set httpOnly cookie
+- Updated /src/app/api/auth/register/route.ts to issue JWT, create welcome notification and first badge
+- Created /src/app/api/auth/logout/route.ts to clear session cookie
+- Created /src/app/api/auth/me/route.ts to verify session and return user data
+- Created /src/middleware.ts for route protection (public routes, auth-required routes, admin-only routes)
+- Updated ALL API routes to use getAuthenticatedUser instead of x-user-id header
+- Created /src/hooks/use-auth.ts centralized auth hook using httpOnly cookies
+- Updated ALL client pages (10 pages) to use useAuth hook instead of localStorage
+- Fixed TypeScript implicit any errors in multiple API routes
+- Excluded prisma/seed.ts from tsconfig to fix build
+- Generated Prisma client
+- Build passes with zero errors, lint is clean
 
 Stage Summary:
-- Complete SaaS application with 13 pages and 12+ API routes
-- Features: authentication, 15 training paths, 6-level progression, AI document generation, AI assistant, AI module content generation with 3-version pedagogical model, interactive quizzes, leaderboard, profile with skills/badges, subscription management, admin panel, notifications system
-- Demo accounts: demo@techpath.pro / demo123 (learner), admin@techpath.pro / admin123 (admin)
-
----
-Task ID: 2
-Agent: Main Agent
-Task: Fix compilation errors and prepare project for preview
-
-Work Log:
-- Found missing packages: z-ai-web-dev-sdk, tailwindcss-animate, all radix-ui packages, react-day-picker, cmdk, input-otp, next-themes, recharts, sonner, vaul, embla-carousel-react, react-resizable-panels, react-hook-form, @hookform/resolvers, zod
-- Installed all 40+ missing dependencies via bun
-- Fixed TypeScript errors: admin/stats route (progress→modules count), assistant route (role type casting), chart.tsx (recharts v3 type incompatibility), resizable.tsx (react-resizable-panels API change)
-- Excluded examples/ and skills/ from tsconfig.json to prevent build errors from non-project files
-- Generated Prisma client and seeded database successfully
-- Build passes cleanly: `npx next build` succeeds with all 31 routes
-- Lint passes cleanly: `bun run lint` succeeds with no errors
-- Dev server starts and responds 200 on localhost:3000
-
-Stage Summary:
-- All compilation errors fixed, project builds and runs successfully
-- 40+ dependencies installed (radix-ui, recharts, z-ai-web-dev-sdk, etc.)
-- TypeScript strict mode compatible
-- Database seeded with demo data (11 users, 15 paths, 270 modules, documents, certificates, notifications, badges)
-- Ready for preview deployment
+- Auth system fully migrated from insecure localStorage + x-user-id to secure JWT + httpOnly cookies
+- Middleware protects all routes automatically
+- Admin routes require admin role
+- All client pages use centralized useAuth hook
+- Build and lint both pass cleanly

@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
 
 export async function GET(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    const userId = auth.userId;
 
     const user = await db.user.findUnique({
       where: { id: userId },
@@ -60,7 +60,7 @@ export async function GET(request: Request) {
       where: { userId, status: 'in_progress' },
       include: { module: { include: { path: true } } },
     });
-    const activePaths = [...new Set(activeProgress.map(p => p.module.path.title))];
+    const activePaths = [...new Set(activeProgress.map((p: { module: { path: { title: string } } }) => p.module.path.title))];
 
     const { passwordHash: _, ...userWithoutPassword } = user;
 
@@ -80,10 +80,9 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    const userId = auth.userId;
 
     const { name } = await request.json();
     if (!name) {

@@ -1,15 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  plan: string;
-}
 
 interface CertificateItem {
   id: string;
@@ -25,22 +18,13 @@ const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Av
 const levelColors = ['#6B7280', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
 
 export default function CertificatesPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading: authLoading } = useAuth(true);
   const [certificates, setCertificates] = useState<CertificateItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    setUser(JSON.parse(stored));
-  }, [router]);
-
-  const fetchCertificates = useCallback(async (userId: string) => {
+  const fetchCertificates = useCallback(async () => {
     try {
-      const res = await fetch('/api/certificates', {
-        headers: { 'x-user-id': userId },
-      });
+      const res = await fetch('/api/certificates');
       const data = await res.json();
       if (data.success) setCertificates(data.certificates);
     } catch (e) {
@@ -50,11 +34,11 @@ export default function CertificatesPage() {
 
   useEffect(() => {
     if (user) {
-      fetchCertificates(user.id).finally(() => setLoading(false));
+      fetchCertificates().finally(() => setLoading(false));
     }
   }, [user, fetchCertificates]);
 
-  if (!user) return null;
+  if (authLoading || !user) return null;
 
   return (
     <div className="min-h-screen bg-bg">

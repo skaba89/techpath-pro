@@ -1,15 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  plan: string;
-}
 
 interface ModuleData {
   id: string;
@@ -58,10 +52,9 @@ const versionIcons: Record<string, string> = { ultra_simple: '🌱', pratique: '
 const sectionTypeIcons: Record<string, string> = { text: '📝', code: '💻', exercise: '🎯', quiz: '❓', checklist: '✅' };
 
 export default function LearnPage() {
-  const router = useRouter();
   const params = useParams();
   const moduleId = params.moduleId as string;
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading: authLoading } = useAuth(true);
   const [moduleData, setModuleData] = useState<ModuleData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeVersion, setActiveVersion] = useState<string>('pratique');
@@ -74,17 +67,9 @@ export default function LearnPage() {
   const [pathModules, setPathModules] = useState<{ id: string; title: string; order: number; level: number; type: string }[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    setUser(JSON.parse(stored));
-  }, [router]);
-
-  const fetchModule = useCallback(async (userId: string) => {
+  const fetchModule = useCallback(async () => {
     try {
-      const res = await fetch(`/api/modules/${moduleId}`, {
-        headers: { 'x-user-id': userId },
-      });
+      const res = await fetch(`/api/modules/${moduleId}`);
       const data = await res.json();
       if (data.success) {
         setModuleData(data.module);
@@ -98,7 +83,7 @@ export default function LearnPage() {
 
   useEffect(() => {
     if (user) {
-      fetchModule(user.id).finally(() => setLoading(false));
+      fetchModule().finally(() => setLoading(false));
     }
   }, [user, fetchModule]);
 
@@ -108,12 +93,12 @@ export default function LearnPage() {
     try {
       const res = await fetch('/api/modules/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-user-id': user.id },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ moduleId }),
       });
       const data = await res.json();
       if (data.success) {
-        fetchModule(user.id);
+        fetchModule();
       } else {
         alert(data.message || 'Erreur lors de la génération');
       }
@@ -130,7 +115,7 @@ export default function LearnPage() {
     try {
       await fetch('/api/progress', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-user-id': user.id },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           moduleId: moduleData.id,
           pathId: moduleData.pathId,
@@ -159,7 +144,7 @@ export default function LearnPage() {
     setQuizSubmitted(true);
   };
 
-  if (!user) return null;
+  if (authLoading || !user) return null;
 
   let content: ModuleContent = {};
   try { content = JSON.parse(moduleData?.content || '{}'); } catch { /* empty */ }

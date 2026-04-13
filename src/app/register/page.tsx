@@ -24,7 +24,7 @@ export default function RegisterPage() {
       });
       const data = await res.json();
       if (data.success) {
-        localStorage.setItem('techpath_user', JSON.stringify(data.user));
+        // JWT is set as httpOnly cookie by the server
         router.push('/dashboard');
       } else {
         setError(data.message || 'Erreur lors de l\'inscription');

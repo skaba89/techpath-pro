@@ -1,14 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-}
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -25,18 +19,13 @@ const suggestedQuestions = [
 ];
 
 export default function AssistantPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading: authLoading } = useAuth(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    setUser(JSON.parse(stored));
-
     // Set initial welcome message
     setMessages([
       {
@@ -44,7 +33,7 @@ export default function AssistantPage() {
         content: 'Bonjour ! 👋 Je suis votre assistant IA pédagogique TechPath Pro. Je peux vous aider avec vos parcours de formation, expliquer des concepts techniques, corriger du code, suggérer des exercices et bien plus encore.\n\nComment puis-je vous aider aujourd\'hui ?',
       },
     ]);
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -65,7 +54,6 @@ export default function AssistantPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-id': user.id,
         },
         body: JSON.stringify({ message: text, history }),
       });
@@ -90,7 +78,7 @@ export default function AssistantPage() {
     }
   };
 
-  if (!user) return null;
+  if (authLoading || !user) return null;
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">

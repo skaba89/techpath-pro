@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
 
 interface LeaderboardUser {
@@ -15,27 +15,13 @@ interface LeaderboardUser {
   _count: { badges: number; certificates: number };
 }
 
-interface User {
-  id: string;
-  name: string;
-  xp: number;
-  level: number;
-}
-
 const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert'];
 
 export default function LeaderboardPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading: authLoading } = useAuth(true);
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState('all');
-
-  useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    setUser(JSON.parse(stored));
-  }, [router]);
 
   const fetchLeaderboard = useCallback(async () => {
     try {
@@ -53,7 +39,7 @@ export default function LeaderboardPage() {
 
   useEffect(() => { setLoading(true); fetchLeaderboard().finally(() => setLoading(false)); }, [period, fetchLeaderboard]);
 
-  if (!user) return null;
+  if (authLoading || !user) return null;
 
   const myRank = leaderboard.find(u => u.id === user.id)?.rank || '-';
 

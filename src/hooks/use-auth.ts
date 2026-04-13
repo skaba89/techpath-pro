@@ -1,44 +1,83 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 
-interface AuthUser {
+interface User {
   id: string;
   name: string;
   email: string;
+  role: string;
   plan: string;
   xp: number;
   level: number;
   streak: number;
-  role: string;
+  avatar?: string | null;
+  lastActiveAt?: string;
+  createdAt?: string;
 }
 
-export function useAuth() {
+interface AuthState {
+  user: User | null;
+  loading: boolean;
+}
+
+/**
+ * Centralized auth hook using httpOnly JWT cookies.
+ * The JWT is stored in an httpOnly cookie set by the server — no localStorage needed.
+ * This hook calls /api/auth/me to verify the session.
+ */
+export function useAuth(requireAuth = true) {
   const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [state, setState] = useState<AuthState>({ user: null, loading: true });
+
+  const fetchUser = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.user) {
+          setState({ user: data.user, loading: false });
+          return data.user;
+        }
+      }
+      // Not authenticated
+      setState({ user: null, loading: false });
+      if (requireAuth) {
+        router.push('/login');
+      }
+      return null;
+    } catch {
+      setState({ user: null, loading: false });
+      if (requireAuth) {
+        router.push('/login');
+      }
+      return null;
+    }
+  }, [router, requireAuth]);
 
   useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) {
-      router.push('/login');
-      return;
+    fetchUser();
+  }, [fetchUser]);
+
+  const logout = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Ignore errors
     }
-    setUser(JSON.parse(stored));
+    setState({ user: null, loading: false });
+    router.push('/');
   }, [router]);
 
-  return { user };
-}
+  const refreshUser = useCallback(async () => {
+    await fetchUser();
+  }, [fetchUser]);
 
-export function useSimpleAuth() {
-  const [user, setUser] = useState<AuthUser | null>(null);
-
-  useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (stored) {
-      setUser(JSON.parse(stored));
-    }
-  }, []);
-
-  return { user };
+  return {
+    user: state.user,
+    loading: state.loading,
+    logout,
+    refreshUser,
+  };
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
 
 interface Badge {
@@ -41,23 +41,16 @@ interface ProfileData {
 const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert / Mission-ready'];
 
 export default function ProfilePage() {
-  const router = useRouter();
-  const [user, setUser] = useState<{ id: string; name: string } | null>(null);
+  const { user, loading: authLoading, refreshUser } = useAuth(true);
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    setUser(JSON.parse(stored));
-  }, [router]);
-
-  const fetchProfile = useCallback(async (userId: string) => {
+  const fetchProfile = useCallback(async () => {
     try {
-      const res = await fetch('/api/profile', { headers: { 'x-user-id': userId } });
+      const res = await fetch('/api/profile');
       const data = await res.json();
       if (data.success) {
         setProfile(data.profile);
@@ -69,7 +62,7 @@ export default function ProfilePage() {
   }, []);
 
   useEffect(() => {
-    if (user) fetchProfile(user.id).finally(() => setLoading(false));
+    if (user) fetchProfile().finally(() => setLoading(false));
   }, [user, fetchProfile]);
 
   const handleSave = async () => {
@@ -78,19 +71,14 @@ export default function ProfilePage() {
     try {
       const res = await fetch('/api/profile', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'x-user-id': user.id },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: editName.trim() }),
       });
       const data = await res.json();
       if (data.success) {
         setProfile(prev => prev ? { ...prev, name: editName.trim() } : prev);
         setEditing(false);
-        const stored = localStorage.getItem('techpath_user');
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          parsed.name = editName.trim();
-          localStorage.setItem('techpath_user', JSON.stringify(parsed));
-        }
+        refreshUser();
       }
     } catch {
       alert('Erreur lors de la sauvegarde');
@@ -99,7 +87,7 @@ export default function ProfilePage() {
     }
   };
 
-  if (!user) return null;
+  if (authLoading || !user) return null;
 
   if (loading || !profile) {
     return (

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import bcrypt from 'bcryptjs';
+import { createToken, setSessionCookie } from '@/lib/auth';
 
 export async function POST(request: Request) {
   try {
@@ -28,10 +29,26 @@ export async function POST(request: Request) {
     });
 
     const { passwordHash: _, ...userWithoutPassword } = user;
-    return NextResponse.json({
+
+    // Create JWT token
+    const token = await createToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      plan: user.plan,
+    });
+
+    // Create response with session cookie
+    const response = NextResponse.json({
       success: true,
       user: userWithoutPassword,
+      token, // Also send token for client-side storage
     });
+
+    // Set httpOnly cookie
+    response.headers.set('Set-Cookie', setSessionCookie(token));
+
+    return response;
   } catch {
     return NextResponse.json({ success: false, message: 'Erreur serveur' }, { status: 500 });
   }

@@ -1,18 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedUser, unauthorizedResponse, forbiddenResponse } from '@/lib/api-auth';
 
 export async function GET(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
-
-    // Check admin role
-    const user = await db.user.findUnique({ where: { id: userId } });
-    if (!user || user.role !== 'admin') {
-      return NextResponse.json({ success: false, message: 'Accès refusé' }, { status: 403 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    if (auth.role !== 'admin') return forbiddenResponse('Accès réservé aux administrateurs');
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') || '';

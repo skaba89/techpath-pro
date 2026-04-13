@@ -2,13 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-}
 
 interface DocumentItem {
   id: string;
@@ -73,7 +68,7 @@ export default function DocumentDetailPage() {
   const router = useRouter();
   const params = useParams();
   const docId = params.id as string;
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading: authLoading } = useAuth(true);
   const [document, setDocument] = useState<DocumentItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -82,17 +77,9 @@ export default function DocumentDetailPage() {
   const [saving, setSaving] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    setUser(JSON.parse(stored));
-  }, [router]);
-
-  const fetchDocument = useCallback(async (userId: string) => {
+  const fetchDocument = useCallback(async () => {
     try {
-      const res = await fetch(`/api/documents/${docId}`, {
-        headers: { 'x-user-id': userId },
-      });
+      const res = await fetch(`/api/documents/${docId}`);
       const data = await res.json();
       if (data.success) {
         setDocument(data.document);
@@ -106,7 +93,7 @@ export default function DocumentDetailPage() {
 
   useEffect(() => {
     if (user) {
-      fetchDocument(user.id).finally(() => setLoading(false));
+      fetchDocument().finally(() => setLoading(false));
     }
   }, [user, fetchDocument]);
 
@@ -118,7 +105,6 @@ export default function DocumentDetailPage() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-id': user.id,
         },
         body: JSON.stringify({
           title: editTitle,
@@ -146,7 +132,6 @@ export default function DocumentDetailPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-id': user.id,
         },
         body: JSON.stringify({
           pathId: document.path?.id,
@@ -172,7 +157,6 @@ export default function DocumentDetailPage() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-id': user.id,
         },
         body: JSON.stringify({ status: 'published' }),
       });
@@ -185,7 +169,7 @@ export default function DocumentDetailPage() {
     }
   };
 
-  if (!user) return null;
+  if (authLoading || !user) return null;
 
   if (loading) {
     return (

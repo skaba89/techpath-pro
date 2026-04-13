@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import ZAI from 'z-ai-web-dev-sdk';
+import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
 
 const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert / Mission-ready'];
 
 export async function POST(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    const userId = auth.userId;
 
     const { moduleId } = await request.json();
     if (!moduleId) {

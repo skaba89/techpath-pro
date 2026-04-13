@@ -3,17 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  plan: string;
-  xp: number;
-  level: number;
-  streak: number;
-  role: string;
-}
+import { useAuth } from '@/hooks/use-auth';
 
 interface PathStat {
   pathId: string;
@@ -101,7 +91,7 @@ const statusLabels: Record<string, string> = {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading: authLoading, logout } = useAuth(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
   const [progress, setProgress] = useState<ProgressData | null>(null);
@@ -110,24 +100,11 @@ export default function DashboardPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(true);
 
-  const loadUser = useCallback(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) {
-      router.push('/login');
-      return null;
-    }
-    const parsed = JSON.parse(stored);
-    setUser(parsed);
-    return parsed;
-  }, [router]);
-
-  const fetchProgress = useCallback(async (userId: string) => {
+  const fetchProgress = useCallback(async () => {
     try {
-      const res = await fetch('/api/progress', {
-        headers: { 'x-user-id': userId },
-      });
+      const res = await fetch('/api/progress');
       const data = await res.json();
       if (data.success) setProgress(data.progress);
     } catch (e) {
@@ -135,11 +112,9 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const fetchDocuments = useCallback(async (userId: string) => {
+  const fetchDocuments = useCallback(async () => {
     try {
-      const res = await fetch('/api/documents', {
-        headers: { 'x-user-id': userId },
-      });
+      const res = await fetch('/api/documents');
       const data = await res.json();
       if (data.success) setDocuments(data.documents);
     } catch (e) {
@@ -147,11 +122,9 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const fetchCertificates = useCallback(async (userId: string) => {
+  const fetchCertificates = useCallback(async () => {
     try {
-      const res = await fetch('/api/certificates', {
-        headers: { 'x-user-id': userId },
-      });
+      const res = await fetch('/api/certificates');
       const data = await res.json();
       if (data.success) setCertificates(data.certificates);
     } catch (e) {
@@ -159,11 +132,9 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const fetchNotifications = useCallback(async (userId: string) => {
+  const fetchNotifications = useCallback(async () => {
     try {
-      const res = await fetch('/api/notifications', {
-        headers: { 'x-user-id': userId },
-      });
+      const res = await fetch('/api/notifications');
       const data = await res.json();
       if (data.success) {
         setNotifications(data.notifications);
@@ -175,11 +146,10 @@ export default function DashboardPage() {
   }, []);
 
   const markAllRead = async () => {
-    if (!user) return;
     try {
       await fetch('/api/notifications', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'x-user-id': user.id },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ markAll: true }),
       });
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
@@ -188,23 +158,23 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    const userData = loadUser();
-    if (userData) {
+    if (user) {
       Promise.all([
-        fetchProgress(userData.id),
-        fetchDocuments(userData.id),
-        fetchCertificates(userData.id),
-        fetchNotifications(userData.id),
-      ]).finally(() => setLoading(false));
+        fetchProgress(),
+        fetchDocuments(),
+        fetchCertificates(),
+        fetchNotifications(),
+      ]).finally(() => setDataLoading(false));
     }
-  }, [loadUser, fetchProgress, fetchDocuments, fetchCertificates, fetchNotifications]);
+  }, [user, fetchProgress, fetchDocuments, fetchCertificates, fetchNotifications]);
 
   const handleLogout = () => {
-    localStorage.removeItem('techpath_user');
-    router.push('/');
+    logout();
   };
 
-  if (!user) return null;
+  if (authLoading || !user) return null;
+
+  const loading = dataLoading;
 
   const levelPercent = progress ? Math.round((progress.xp / 5000) * 100) : 0;
 
@@ -266,8 +236,8 @@ export default function DashboardPage() {
               <Link href="/subscription" className="block mt-2 w-full py-2 rounded-lg bg-accent text-white text-xs font-semibold hover:bg-accent-light transition text-center">Upgrade →</Link>
             )}
           {user.role === 'admin' && (
-              <Link href="/admin" className="block mt-2 w-full py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition text-center">🛡️ Admin Panel</Link>
-            )}
+            <Link href="/admin" className="block mt-2 w-full py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition text-center">🛡️ Admin Panel</Link>
+          )}
           </div>
         </div>
       </aside>

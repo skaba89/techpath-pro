@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import bcrypt from 'bcryptjs';
+import { createToken, setSessionCookie } from '@/lib/auth';
 
 export async function POST(request: Request) {
   try {
@@ -8,6 +9,10 @@ export async function POST(request: Request) {
 
     if (!name || !email || !password) {
       return NextResponse.json({ success: false, message: 'Tous les champs sont requis' }, { status: 400 });
+    }
+
+    if (password.length < 8) {
+      return NextResponse.json({ success: false, message: 'Le mot de passe doit contenir au moins 8 caractères' }, { status: 400 });
     }
 
     // Check if user already exists
@@ -27,10 +32,46 @@ export async function POST(request: Request) {
     });
 
     const { passwordHash: _, ...userWithoutPassword } = user;
-    return NextResponse.json({
+
+    // Create JWT token
+    const token = await createToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      plan: user.plan,
+    });
+
+    // Create welcome notification
+    await db.notification.create({
+      data: {
+        userId: user.id,
+        title: 'Bienvenue sur TechPath Pro !',
+        message: 'Découvrez vos parcours de formation et commencez à apprendre dès maintenant.',
+        type: 'welcome',
+      },
+    });
+
+    // Create "first steps" badge
+    await db.badge.create({
+      data: {
+        userId: user.id,
+        title: 'Premier pas',
+        icon: '🌱',
+        description: 'Avez créé votre compte TechPath Pro',
+      },
+    });
+
+    // Create response with session cookie
+    const response = NextResponse.json({
       success: true,
       user: userWithoutPassword,
+      token,
     });
+
+    // Set httpOnly cookie
+    response.headers.set('Set-Cookie', setSessionCookie(token));
+
+    return response;
   } catch {
     return NextResponse.json({ success: false, message: 'Erreur serveur' }, { status: 500 });
   }

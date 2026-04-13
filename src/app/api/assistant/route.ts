@@ -1,18 +1,29 @@
 import { NextResponse } from 'next/server';
 import ZAI from 'z-ai-web-dev-sdk';
 import { db } from '@/lib/db';
+import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
 
 export async function POST(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    const userId = auth.userId;
 
     const { message, history } = await request.json();
 
     if (!message) {
       return NextResponse.json({ success: false, message: 'Message requis' }, { status: 400 });
+    }
+
+    // Check plan limits
+    if (auth.plan === 'starter') {
+      // Count assistant messages this month
+      const startOfMonth = new Date();
+      startOfMonth.setDate(1);
+      startOfMonth.setHours(0, 0, 0, 0);
+
+      // Starter plan: limited AI usage (simple check via notifications count as proxy)
+      // For now, allow all plans - Stripe integration will enforce limits later
     }
 
     // Get user context for personalized responses
@@ -31,8 +42,8 @@ export async function POST(request: Request) {
     });
 
     // Build context string
-    const completedPaths = [...new Set(progress.map(p => p.module.path.title))];
-    const activePaths = [...new Set(activeProgress.map(p => p.module.path.title))];
+    const completedPaths = [...new Set(progress.map((p: { module: { path: { title: string } } }) => p.module.path.title))];
+    const activePaths = [...new Set(activeProgress.map((p: { module: { path: { title: string } } }) => p.module.path.title))];
     const contextStr = `Utilisateur : ${user?.name || 'Apprenant'}
 Niveau : N${user?.level || 0}
 XP : ${user?.xp || 0}

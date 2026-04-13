@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
 
 export async function GET(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    const userId = auth.userId;
 
     const notifications = await db.notification.findMany({
       where: { userId },
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
       take: 50,
     });
 
-    const unreadCount = notifications.filter(n => !n.read).length;
+    const unreadCount = notifications.filter((n: { read: boolean }) => !n.read).length;
 
     return NextResponse.json({ success: true, notifications, unreadCount });
   } catch {
@@ -24,10 +24,9 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    const userId = auth.userId;
 
     const { notificationId, markAll } = await request.json();
 
@@ -51,10 +50,9 @@ export async function PUT(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ success: false, message: 'Non autorisé' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    const userId = auth.userId;
 
     const { title, message, type } = await request.json();
     if (!title || !message) {

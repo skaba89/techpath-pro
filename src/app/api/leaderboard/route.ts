@@ -25,16 +25,16 @@ export async function GET(request: Request) {
     });
 
     const now = new Date();
-    let filtered = users;
+    let filtered: typeof users = users;
     if (period === 'week') {
       const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      filtered = users.filter(u => u.lastActiveAt >= weekAgo);
+      filtered = users.filter((u: { lastActiveAt: Date }) => u.lastActiveAt >= weekAgo);
     } else if (period === 'month') {
       const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      filtered = users.filter(u => u.lastActiveAt >= monthAgo);
+      filtered = users.filter((u: { lastActiveAt: Date }) => u.lastActiveAt >= monthAgo);
     }
 
-    const ranked = filtered.map((u, i) => ({
+    const ranked = filtered.map((u: (typeof users)[number], i: number) => ({
       ...u,
       rank: i + 1,
     }));

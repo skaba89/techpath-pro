@@ -1,24 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useState } from 'react';
+import { useParams } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
 import { paths, levelLabels, getModulesForPath } from '@/lib/data';
 
 export default function PathDetailPage() {
-  const router = useRouter();
   const params = useParams();
   const slug = params.slug as string;
   const [activeLevel, setActiveLevel] = useState(0);
-  const [user, setUser] = useState<{ name: string } | null>(null);
+  const { user, loading, logout } = useAuth(true);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    setUser(JSON.parse(stored));
-  }, [router]);
-
-  if (!user) return null;
+  if (loading || !user) return null;
 
   const pathData = paths.find(p => p.slug === slug);
   if (!pathData) {
@@ -45,7 +39,7 @@ export default function PathDetailPage() {
           <Link href="/paths" className="text-sm text-text-light hover:text-primary transition">← Parcours</Link>
           <h1 className="text-lg font-bold text-primary">{pathData.icon} {pathData.title}</h1>
         </div>
-        <button onClick={() => { localStorage.removeItem('techpath_user'); router.push('/'); }} className="text-sm text-text-light hover:text-accent transition">Déconnexion</button>
+        <button onClick={() => logout()} className="text-sm text-text-light hover:text-accent transition">Déconnexion</button>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
 
 interface User {
@@ -40,7 +41,7 @@ interface PopularPath {
 
 export default function AdminPage() {
   const router = useRouter();
-  const [user, setUser] = useState<{ id: string; name: string; role: string } | null>(null);
+  const { user, loading: authLoading } = useAuth(true);
   const [stats, setStats] = useState<Stats | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [popularPaths, setPopularPaths] = useState<PopularPath[]>([]);
@@ -49,12 +50,8 @@ export default function AdminPage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    const parsed = JSON.parse(stored);
-    if (parsed.role !== 'admin') { router.push('/dashboard'); return; }
-    setUser(parsed);
-  }, [router]);
+    if (user && user.role !== 'admin') { router.push('/dashboard'); }
+  }, [user, router]);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -71,12 +68,7 @@ export default function AdminPage() {
 
   const fetchUsers = useCallback(async () => {
     try {
-      const stored = localStorage.getItem('techpath_user');
-      if (!stored) return;
-      const userId = JSON.parse(stored).id;
-      const res = await fetch(`/api/admin/users?search=${search}`, {
-        headers: { 'x-user-id': userId },
-      });
+      const res = await fetch(`/api/admin/users?search=${search}`);
       const data = await res.json();
       if (data.success) setUsers(data.users);
     } catch (e) {
@@ -90,7 +82,7 @@ export default function AdminPage() {
     }
   }, [user, fetchStats, fetchUsers]);
 
-  if (!user) return null;
+  if (authLoading || !user) return null;
 
   return (
     <div className="min-h-screen bg-bg">

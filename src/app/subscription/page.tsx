@@ -1,15 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  plan: string;
-}
 
 const plans = [
   {
@@ -43,16 +35,9 @@ const plans = [
 ];
 
 export default function SubscriptionPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading } = useAuth(true);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    setUser(JSON.parse(stored));
-  }, [router]);
-
-  if (!user) return null;
+  if (loading || !user) return null;
 
   const currentPlan = plans.find(p => p.id === user.plan) || plans[0];
 

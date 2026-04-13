@@ -1,14 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-}
 
 interface PathItem {
   id: string;
@@ -60,8 +54,7 @@ const statusColors: Record<string, string> = {
 const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert / Mission-ready'];
 
 export default function DocumentsPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading: authLoading } = useAuth(true);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [paths, setPaths] = useState<PathItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,18 +70,9 @@ export default function DocumentsPage() {
     additionalContext: '',
   });
 
-  useEffect(() => {
-    const stored = localStorage.getItem('techpath_user');
-    if (!stored) { router.push('/login'); return; }
-    const parsed = JSON.parse(stored);
-    setUser(parsed);
-  }, [router]);
-
-  const fetchDocuments = useCallback(async (userId: string) => {
+  const fetchDocuments = useCallback(async () => {
     try {
-      const res = await fetch('/api/documents', {
-        headers: { 'x-user-id': userId },
-      });
+      const res = await fetch('/api/documents');
       const data = await res.json();
       if (data.success) setDocuments(data.documents);
     } catch (e) {
@@ -108,7 +92,7 @@ export default function DocumentsPage() {
 
   useEffect(() => {
     if (user) {
-      Promise.all([fetchDocuments(user.id), fetchPaths()]).finally(() => setLoading(false));
+      Promise.all([fetchDocuments(), fetchPaths()]).finally(() => setLoading(false));
     }
   }, [user, fetchDocuments, fetchPaths]);
 
@@ -120,7 +104,6 @@ export default function DocumentsPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-id': user.id,
         },
         body: JSON.stringify(genForm),
       });
@@ -128,7 +111,7 @@ export default function DocumentsPage() {
       if (data.success) {
         setShowGenerateDialog(false);
         setGenForm({ pathId: '', type: 'course_material', level: 0, topic: '', additionalContext: '' });
-        fetchDocuments(user.id);
+        fetchDocuments();
       } else {
         alert(data.message || 'Erreur lors de la génération');
       }
@@ -144,15 +127,14 @@ export default function DocumentsPage() {
     try {
       await fetch(`/api/documents/${docId}`, {
         method: 'DELETE',
-        headers: { 'x-user-id': user.id },
       });
-      fetchDocuments(user.id);
+      fetchDocuments();
     } catch {
       alert('Erreur lors de la suppression');
     }
   };
 
-  if (!user) return null;
+  if (authLoading || !user) return null;
 
   const filtered = documents.filter(doc => {
     const matchType = filterType === 'all' || doc.type === filterType;
