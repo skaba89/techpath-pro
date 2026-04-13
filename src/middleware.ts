@@ -7,6 +7,9 @@ const PUBLIC_ROUTES = [
   '/',
   '/login',
   '/register',
+  '/legal/cgu',
+  '/legal/privacy',
+  '/legal/notices',
 ];
 
 // API routes that don't require authentication
@@ -36,7 +39,7 @@ export async function middleware(request: NextRequest) {
 
   // Check if route is public
   const isPublicPage = PUBLIC_ROUTES.some(
-    route => pathname === route
+    route => pathname === route || pathname.startsWith(route + '/')
   );
   const isPublicApi = PUBLIC_API_ROUTES.some(
     route => pathname.startsWith(route)

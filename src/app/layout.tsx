@@ -8,8 +8,33 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "TechPath Pro — De zéro à mission-ready",
-  description: "Plateforme SaaS de formation technique intelligente. 15 domaines, 6 niveaux, parcours adaptatifs avec IA.",
+  title: {
+    default: "TechPath Pro — De zéro à mission-ready",
+    template: "%s — TechPath Pro",
+  },
+  description: "Plateforme SaaS de formation technique intelligente. 15 domaines, 6 niveaux, parcours adaptatifs avec IA. SQL, Python, Cloud, DevOps, Data Engineering et plus.",
+  keywords: ["formation technique", "SaaS", "SQL", "Python", "Cloud", "DevOps", "Data Engineer", "certification", "IA pédagogique", "parcours adaptatif"],
+  authors: [{ name: "TechPath Pro" }],
+  creator: "TechPath Pro",
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    url: "https://techpath.pro",
+    siteName: "TechPath Pro",
+    title: "TechPath Pro — De zéro à mission-ready",
+    description: "La plateforme de formation technique intelligente. 15 domaines, 6 niveaux, un parcours adapté par IA.",
+    images: [{ url: "/logo-icon.png", width: 1024, height: 1024, alt: "TechPath Pro" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "TechPath Pro — De zéro à mission-ready",
+    description: "La plateforme de formation technique intelligente. 15 domaines, 6 niveaux, un parcours adapté par IA.",
+    images: ["/logo-icon.png"],
+  },
+  icons: {
+    icon: "/logo-icon.png",
+    apple: "/logo-icon.png",
+  },
 };
 
 export default function RootLayout({

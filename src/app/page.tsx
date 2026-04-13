@@ -57,10 +57,13 @@ const categories = ['Tous', 'Data', 'Cloud', 'DevOps', 'BI', 'Langages'];
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState('Tous');
   const [isVisible, setIsVisible] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setIsVisible(true);
   }, []);
+
+  const closeMobileMenu = () => setMobileMenuOpen(false);
 
   const filteredPaths = activeCategory === 'Tous'
     ? paths
@@ -85,11 +88,37 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-3">
             <Link href="/login" className="hidden sm:inline-flex text-sm font-medium text-primary hover:text-accent transition">Se connecter</Link>
-            <Link href="/register" className="inline-flex items-center px-4 py-2 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-light transition shadow-lg shadow-accent/20">
+            <Link href="/register" className="hidden sm:inline-flex items-center px-4 py-2 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-light transition shadow-lg shadow-accent/20">
               Commencer gratuitement
             </Link>
+            {/* Mobile hamburger */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 rounded-lg hover:bg-primary/5 transition"
+              aria-label="Menu"
+            >
+              {mobileMenuOpen ? (
+                <svg className="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              ) : (
+                <svg className="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+              )}
+            </button>
           </div>
         </div>
+        {/* Mobile menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-white border-t border-border shadow-lg">
+            <div className="px-4 py-4 space-y-3">
+              <a href="#features" onClick={closeMobileMenu} className="block px-4 py-3 rounded-xl text-sm font-medium text-text-light hover:bg-primary/5 hover:text-primary transition">Fonctionnalités</a>
+              <a href="#paths" onClick={closeMobileMenu} className="block px-4 py-3 rounded-xl text-sm font-medium text-text-light hover:bg-primary/5 hover:text-primary transition">Parcours</a>
+              <a href="#pricing" onClick={closeMobileMenu} className="block px-4 py-3 rounded-xl text-sm font-medium text-text-light hover:bg-primary/5 hover:text-primary transition">Tarifs</a>
+              <Link href="/login" onClick={closeMobileMenu} className="block px-4 py-3 rounded-xl text-sm font-medium text-text-light hover:bg-primary/5 hover:text-primary transition">Se connecter</Link>
+              <Link href="/register" onClick={closeMobileMenu} className="block px-4 py-3 rounded-xl bg-accent text-white text-sm font-semibold text-center hover:bg-accent-light transition">
+                Commencer gratuitement
+              </Link>
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* Hero */}
@@ -339,9 +368,9 @@ export default function Home() {
           <div>
             <h4 className="font-bold text-primary mb-3 text-sm">Légal</h4>
             <ul className="space-y-2 text-sm text-text-light">
-              <li>CGU</li>
-              <li>Politique de confidentialité</li>
-              <li>Mentions légales</li>
+              <li><Link href="/legal/cgu" className="hover:text-accent transition">CGU</Link></li>
+              <li><Link href="/legal/privacy" className="hover:text-accent transition">Politique de confidentialité</Link></li>
+              <li><Link href="/legal/notices" className="hover:text-accent transition">Mentions légales</Link></li>
             </ul>
           </div>
         </div>
