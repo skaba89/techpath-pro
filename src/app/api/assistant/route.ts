@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import ZAI from 'z-ai-web-dev-sdk';
 import { db } from '@/lib/db';
 import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
+import { checkAiLimit, recordAiUsage } from '@/lib/ai-limits';
 
 export async function POST(request: Request) {
   try {
@@ -9,21 +10,22 @@ export async function POST(request: Request) {
     if (!auth) return unauthorizedResponse();
     const userId = auth.userId;
 
-    const { message, history } = await request.json();
+    const { message, history, contextModuleId, contextPathId } = await request.json();
 
     if (!message) {
       return NextResponse.json({ success: false, message: 'Message requis' }, { status: 400 });
     }
 
-    // Check plan limits
-    if (auth.plan === 'starter') {
-      // Count assistant messages this month
-      const startOfMonth = new Date();
-      startOfMonth.setDate(1);
-      startOfMonth.setHours(0, 0, 0, 0);
-
-      // Starter plan: limited AI usage (simple check via notifications count as proxy)
-      // For now, allow all plans - Stripe integration will enforce limits later
+    // Check AI usage limits
+    const limitCheck = await checkAiLimit(userId, auth.plan);
+    if (!limitCheck.allowed) {
+      return NextResponse.json({
+        success: false,
+        message: `Limite quotidienne atteinte (${limitCheck.limit} requêtes/jour sur le plan Starter). Passez au plan Pro pour un accès illimité.`,
+        limitReached: true,
+        remaining: 0,
+        limit: limitCheck.limit,
+      }, { status: 429 });
     }
 
     // Get user context for personalized responses
@@ -44,15 +46,36 @@ export async function POST(request: Request) {
     // Build context string
     const completedPaths = [...new Set(progress.map((p: { module: { path: { title: string } } }) => p.module.path.title))];
     const activePaths = [...new Set(activeProgress.map((p: { module: { path: { title: string } } }) => p.module.path.title))];
+
+    // Build contextual module info if provided
+    let contextModuleInfo = '';
+    if (contextModuleId) {
+      const mod = await db.module.findUnique({
+        where: { id: contextModuleId },
+        include: { path: true },
+      });
+      if (mod) {
+        contextModuleInfo = `
+Module en cours d'étude : ${mod.title} (${mod.path.title} — N${mod.level})
+Type : ${mod.type}
+Durée : ${mod.durationMin} min`;
+      }
+    } else if (contextPathId) {
+      const path = await db.path.findUnique({ where: { id: contextPathId } });
+      if (path) {
+        contextModuleInfo = `\nParcours en cours de consultation : ${path.title}`;
+      }
+    }
+
     const contextStr = `Utilisateur : ${user?.name || 'Apprenant'}
 Niveau : N${user?.level || 0}
 XP : ${user?.xp || 0}
 Streak : ${user?.streak || 0} jours
 Plan : ${user?.plan || 'starter'}
 Parcours complétés : ${completedPaths.join(', ') || 'Aucun'}
-Parcours en cours : ${activePaths.join(', ') || 'Aucun'}`;
+Parcours en cours : ${activePaths.join(', ') || 'Aucun'}${contextModuleInfo}`;
 
-    const systemPrompt = `Tu es l'assistant IA pédagogique de TechPath Pro, une plateforme de formation technique. Tu aides les apprenants dans leur parcours de formation.
+    const systemPrompt = `Tu es l'assistant IA pédagogique de TechPath Pro, une plateforme de formation technique. Tu aides les apprenants dans leur parcours de formation "De zéro à mission-ready".
 
 Contexte de l'apprenant :
 ${contextStr}
@@ -61,10 +84,12 @@ Règles :
 - Réponds en français
 - Sois pédagogique, patient et encourageant
 - Utilise des exemples concrets et du code quand c'est pertinent
-- Adapte tes réponses au niveau de l'apprenant
+- Adapte tes réponses au niveau de l'apprenant (N0-N5)
 - Si l'apprenant pose des questions hors sujet, redirige-le gentiment vers sa formation
 - Tu peux expliquer des concepts, corriger du code, suggérer des exercices, etc.
-- Réponds de manière concise mais complète`;
+- Quand tu expliques un concept technique, essaie de le faire en 3 niveaux : ultra-simple (pour débutant), pratique (avec exemple concret), et professionnel (bonnes pratiques industrielles)
+- Réponds de manière concise mais complète
+- Si un module est en cours d'étude, concentre tes réponses sur ce sujet en priorité`;
 
     // Build messages array for the API
     const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
@@ -89,7 +114,15 @@ Règles :
 
     const aiResponse = completion.choices?.[0]?.message?.content || 'Désolé, je n\'ai pas pu générer une réponse. Veuillez réessayer.';
 
-    return NextResponse.json({ success: true, response: aiResponse });
+    // Record AI usage for rate limiting
+    await recordAiUsage(userId, 'assistant', message.substring(0, 100));
+
+    return NextResponse.json({
+      success: true,
+      response: aiResponse,
+      remaining: limitCheck.remaining - 1,
+      limit: limitCheck.limit,
+    });
   } catch (error) {
     console.error('Assistant error:', error);
     return NextResponse.json({ success: false, message: 'Erreur de l\'assistant IA' }, { status: 500 });

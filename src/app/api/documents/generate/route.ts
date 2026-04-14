@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import ZAI from 'z-ai-web-dev-sdk';
 import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
+import { checkAiLimit, recordAiUsage } from '@/lib/ai-limits';
 
 const typeLabels: Record<string, string> = {
   course_material: 'Support de cours',
@@ -23,6 +24,16 @@ export async function POST(request: Request) {
 
     if (!type || !topic) {
       return NextResponse.json({ success: false, message: 'Type et sujet requis' }, { status: 400 });
+    }
+
+    // Check AI usage limits
+    const limitCheck = await checkAiLimit(userId, auth.plan);
+    if (!limitCheck.allowed) {
+      return NextResponse.json({
+        success: false,
+        message: `Limite quotidienne atteinte (${limitCheck.limit} requêtes/jour sur le plan Starter). Passez au plan Pro pour un accès illimité.`,
+        limitReached: true,
+      }, { status: 429 });
     }
 
     // Get path info
@@ -125,6 +136,9 @@ Génère un contenu complet et détaillé (minimum 1000 mots) avec au moins 5 se
       },
       include: { path: { select: { id: true, title: true, icon: true, color: true } } },
     });
+
+    // Record AI usage for rate limiting
+    await recordAiUsage(userId, 'document', `${type}: ${topic}`);
 
     return NextResponse.json({ success: true, document }, { status: 201 });
   } catch (error) {

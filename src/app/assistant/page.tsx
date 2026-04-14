@@ -9,24 +9,63 @@ interface ChatMessage {
   content: string;
 }
 
-const suggestedQuestions = [
+const generalQuestions = [
   'Explique-moi les Window Functions en SQL',
   'Quelle est la différence entre ETL et ELT ?',
   'Comment fonctionne dbt et pourquoi l\'utiliser ?',
   'Donne-moi un exercice Python sur les décorateurs',
-  'Quels sont les meilleurs pratiques pour Airflow ?',
+  'Quels sont les meilleures pratiques pour Airflow ?',
   'Comment optimiser les performances d\'un data warehouse ?',
 ];
+
+const contextQuestions: Record<string, string[]> = {
+  'data-engineer': [
+    'Qu\'est-ce qu\'un pipeline ETL ?',
+    'Différence entre batch et streaming ?',
+    'Comment concevoir un data lake ?',
+  ],
+  'cloud-engineer': [
+    'IaC : Terraform vs CloudFormation ?',
+    'Comment architecter un VPC sécurisé ?',
+    'Multi-cloud : avantages et défis ?',
+  ],
+  'devops-platform-engineer': [
+    'CI/CD : quelles bonnes pratiques ?',
+    'Containers vs Serverless : quand choisir ?',
+    'Comment implémenter GitOps ?',
+  ],
+  'sql': [
+    'Comment optimiser une requête SQL lente ?',
+    'Explique les jointures avec des exemples',
+    'CTE vs sous-requêtes : quand utiliser ?',
+  ],
+  'python': [
+    'List comprehension vs boucle for ?',
+    'Comment utiliser les context managers ?',
+    'Async/await en Python : explication',
+  ],
+  'dbt': [
+    'Comment structurer un projet dbt ?',
+    'Tests dbt : quels sont les essentiels ?',
+    'dbt snapshots : comment ça marche ?',
+  ],
+  'default': [
+    'Comment débuter dans ce domaine ?',
+    'Quelles compétences sont les plus demandées ?',
+    'Donne-moi un exercice pratique',
+  ],
+};
 
 export default function AssistantPage() {
   const { user, loading: authLoading } = useAuth(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [limit, setLimit] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Set initial welcome message
     setMessages([
       {
         role: 'assistant',
@@ -52,15 +91,22 @@ export default function AssistantPage() {
       const history = messages.map(m => ({ role: m.role, content: m.content }));
       const res = await fetch('/api/assistant', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: text, history }),
       });
       const data = await res.json();
 
       if (data.success) {
         setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
+        if (data.remaining !== undefined) setRemaining(data.remaining);
+        if (data.limit !== undefined) setLimit(data.limit);
+      } else if (data.limitReached) {
+        setMessages(prev => [...prev, {
+          role: 'assistant',
+          content: `⚠️ Vous avez atteint votre limite quotidienne de ${data.limit} requêtes IA sur le plan Starter.\n\nPassez au **plan Pro** pour un accès illimité à l'assistant IA, la génération de documents, et bien plus encore !`,
+        }]);
+        setRemaining(0);
+        setLimit(data.limit);
       } else {
         setMessages(prev => [...prev, { role: 'assistant', content: 'Désolé, une erreur est survenue. Veuillez réessayer.' }]);
       }
@@ -78,7 +124,18 @@ export default function AssistantPage() {
     }
   };
 
+  // Get contextual suggestions based on user's active paths
+  const getSuggestions = () => {
+    if (!user) return generalQuestions;
+    // Mix general questions with context-specific ones
+    const contextual = contextQuestions['default'] || [];
+    return [...contextual.slice(0, 3), ...generalQuestions.slice(0, 3)];
+  };
+
   if (authLoading || !user) return null;
+
+  const isLimited = user.plan === 'starter';
+  const isAtLimit = remaining !== null && remaining <= 0;
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">
@@ -94,12 +151,23 @@ export default function AssistantPage() {
             </div>
           </div>
         </div>
-        <button
-          onClick={() => setMessages([messages[0]])}
-          className="text-sm text-text-light hover:text-accent transition"
-        >
-          Nouvelle conversation
-        </button>
+        <div className="flex items-center gap-4">
+          {/* Usage counter for starter plan */}
+          {isLimited && limit !== null && (
+            <div className={`text-xs px-3 py-1.5 rounded-full font-medium ${isAtLimit ? 'bg-red-100 text-red-700' : 'bg-primary/10 text-primary'}`}>
+              {isAtLimit ? 'Limite atteinte' : `${remaining}/${limit} requêtes aujourd'hui`}
+            </div>
+          )}
+          <button
+            onClick={() => {
+              setMessages([messages[0]]);
+              setRemaining(null);
+            }}
+            className="text-sm text-text-light hover:text-accent transition"
+          >
+            Nouvelle conversation
+          </button>
+        </div>
       </header>
 
       {/* Messages */}
@@ -117,7 +185,12 @@ export default function AssistantPage() {
                     : 'bg-white border border-border text-text rounded-tl-md'
                 }`}
               >
-                <div className="whitespace-pre-wrap">{msg.content}</div>
+                {/* Render markdown-like formatting */}
+                <div className="whitespace-pre-wrap">
+                  {msg.content.split('**').map((part, idx) =>
+                    idx % 2 === 1 ? <strong key={idx}>{part}</strong> : part
+                  )}
+                </div>
               </div>
               {msg.role === 'user' && (
                 <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white text-xs font-bold shrink-0">
@@ -150,16 +223,29 @@ export default function AssistantPage() {
           <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4">
             <p className="text-xs text-text-light mb-3">💡 Suggestions :</p>
             <div className="flex flex-wrap gap-2">
-              {suggestedQuestions.map((q, i) => (
+              {getSuggestions().map((q, i) => (
                 <button
                   key={i}
                   onClick={() => handleSend(q)}
-                  className="px-3 py-1.5 rounded-full bg-white border border-border text-xs text-primary hover:border-accent/30 hover:text-accent transition"
+                  disabled={isAtLimit}
+                  className="px-3 py-1.5 rounded-full bg-white border border-border text-xs text-primary hover:border-accent/30 hover:text-accent transition disabled:opacity-50"
                 >
                   {q}
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Limit reached banner */}
+      {isAtLimit && (
+        <div className="shrink-0 bg-accent/10 border-t border-accent/20">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+            <p className="text-sm text-accent font-medium">Limite quotidienne atteinte sur le plan Starter</p>
+            <Link href="/subscription" className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-semibold hover:bg-accent-light transition">
+              Upgrade Pro →
+            </Link>
           </div>
         </div>
       )}
@@ -172,14 +258,14 @@ export default function AssistantPage() {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Posez votre question..."
+              placeholder={isAtLimit ? 'Limite quotidienne atteinte...' : 'Posez votre question...'}
               className="flex-1 px-4 py-3 rounded-xl border border-border bg-bg text-primary text-sm focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition resize-none min-h-[48px] max-h-[120px]"
               rows={1}
-              disabled={loading}
+              disabled={loading || isAtLimit}
             />
             <button
               onClick={() => handleSend()}
-              disabled={loading || !input.trim()}
+              disabled={loading || !input.trim() || isAtLimit}
               className="px-5 py-3 rounded-xl bg-accent text-white font-semibold hover:bg-accent-light transition shadow-lg shadow-accent/20 disabled:opacity-50 shrink-0"
             >
               {loading ? (
@@ -189,7 +275,10 @@ export default function AssistantPage() {
               )}
             </button>
           </div>
-          <p className="text-xs text-text-light mt-2 text-center">L&apos;assistant peut faire des erreurs. Vérifiez les informations importantes.</p>
+          <p className="text-xs text-text-light mt-2 text-center">
+            L&apos;assistant peut faire des erreurs. Vérifiez les informations importantes.
+            {isLimited && remaining !== null && !isAtLimit && ` · ${remaining}/${limit} requêtes restantes aujourd'hui`}
+          </p>
         </div>
       </div>
     </div>
