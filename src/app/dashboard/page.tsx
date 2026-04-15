@@ -64,7 +64,8 @@ const navItems = [
   { label: 'Classement', icon: '🏆', href: '/leaderboard', tab: null },
   { label: 'Mon Profil', icon: '👤', href: '/profile', tab: null },
   { label: 'Abonnement', icon: '💳', href: '/subscription', tab: null },
-  { label: 'Paramètres', icon: '⚙️', href: '', tab: 'settings' },
+  { label: 'Équipe', icon: '🏢', href: '/teams', tab: null },
+  { label: 'Paramètres', icon: '⚙️', href: '/settings', tab: null },
 ];
 
 const typeLabels: Record<string, string> = {
@@ -483,64 +484,6 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              {activeTab === 'settings' && (
-                <div className="space-y-8 max-w-2xl">
-                  <h1 className="text-2xl font-bold text-primary">Paramètres</h1>
-
-                  {/* Profile info */}
-                  <div className="p-6 rounded-2xl bg-white border border-border">
-                    <h2 className="text-lg font-bold text-primary mb-4">Profil</h2>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-primary mb-1.5">Nom</label>
-                        <input type="text" defaultValue={user.name} className="w-full px-4 py-3 rounded-xl border border-border bg-bg text-primary focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition" />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-primary mb-1.5">Email</label>
-                        <input type="email" defaultValue={user.email} className="w-full px-4 py-3 rounded-xl border border-border bg-bg text-primary focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition" readOnly />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-primary mb-1.5">Rôle</label>
-                        <input type="text" value={user.role === 'learner' ? 'Apprenant' : user.role === 'instructor' ? 'Instructeur' : 'Admin'} className="w-full px-4 py-3 rounded-xl border border-border bg-bg text-primary focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition" readOnly />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Subscription */}
-                  <div className="p-6 rounded-2xl bg-white border border-border">
-                    <h2 className="text-lg font-bold text-primary mb-4">Abonnement</h2>
-                    <div className="flex items-center justify-between p-4 rounded-xl bg-primary/5">
-                      <div>
-                        <div className="font-bold text-primary">Plan {user.plan === 'pro' ? 'Pro' : user.plan === 'enterprise' ? 'Enterprise' : 'Starter'}</div>
-                        <div className="text-sm text-text-light">{user.plan === 'pro' ? '59€/mois · Accès illimité' : user.plan === 'enterprise' ? 'Sur devis' : '29€/mois · 3 parcours'}</div>
-                      </div>
-                      <Link href="/subscription" className="px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-accent-light transition">{user.plan === 'pro' ? 'Gérer →' : 'Upgrade →'}</Link>
-                    </div>
-                  </div>
-
-                  {/* Notifications */}
-                  <div className="p-6 rounded-2xl bg-white border border-border">
-                    <h2 className="text-lg font-bold text-primary mb-4">Notifications</h2>
-                    <div className="space-y-4">
-                      {[
-                        { label: 'Rappels de streak', desc: 'Recevez un rappel quotidien pour maintenir votre streak' },
-                        { label: 'Nouveaux modules', desc: 'Soyez notifié des nouveaux contenus dans vos parcours' },
-                        { label: 'Certificats', desc: 'Notification quand un certificat est disponible' },
-                      ].map((notif, i) => (
-                        <div key={i} className="flex items-center justify-between py-2">
-                          <div>
-                            <div className="text-sm font-medium text-primary">{notif.label}</div>
-                            <div className="text-xs text-text-light">{notif.desc}</div>
-                          </div>
-                          <div className="w-10 h-6 rounded-full bg-accent/20 flex items-center px-0.5 cursor-pointer">
-                            <div className="w-5 h-5 rounded-full bg-accent shadow-sm transform translate-x-4 transition-transform" />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
             </>
           )}
         </main>

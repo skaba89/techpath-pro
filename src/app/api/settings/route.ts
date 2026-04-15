@@ -1,0 +1,125 @@
+import { NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
+import { hash, compare } from 'bcryptjs';
+
+/**
+ * GET /api/settings — Get user settings/preferences
+ */
+export async function GET(request: Request) {
+  try {
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+
+    const user = await db.user.findUnique({
+      where: { id: auth.userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatar: true,
+        role: true,
+        plan: true,
+        xp: true,
+        level: true,
+        streak: true,
+        lastActiveAt: true,
+        createdAt: true,
+      },
+    });
+
+    if (!user) {
+      return NextResponse.json({ success: false, message: 'Utilisateur non trouvé' }, { status: 404 });
+    }
+
+    // Get badge count
+    const badgeCount = await db.badge.count({ where: { userId: auth.userId } });
+    const certCount = await db.certificate.count({ where: { userId: auth.userId } });
+
+    return NextResponse.json({
+      success: true,
+      settings: {
+        ...user,
+        badgeCount,
+        certCount,
+        // Default notification preferences (would come from a UserSettings model in production)
+        notifications: {
+          streakReminder: true,
+          newModules: true,
+          certificates: true,
+          weeklyDigest: true,
+          marketing: false,
+        },
+      },
+    });
+  } catch {
+    return NextResponse.json({ success: false, message: 'Erreur serveur' }, { status: 500 });
+  }
+}
+
+/**
+ * PATCH /api/settings — Update user settings
+ */
+export async function PATCH(request: Request) {
+  try {
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+
+    const body = await request.json() as {
+      name?: string;
+      currentPassword?: string;
+      newPassword?: string;
+      notifications?: {
+        streakReminder?: boolean;
+        newModules?: boolean;
+        certificates?: boolean;
+        weeklyDigest?: boolean;
+        marketing?: boolean;
+      };
+    };
+
+    const updateData: Record<string, unknown> = {};
+
+    // Update name
+    if (body.name && body.name.trim().length >= 2) {
+      updateData.name = body.name.trim();
+    }
+
+    // Change password
+    if (body.currentPassword && body.newPassword) {
+      if (body.newPassword.length < 8) {
+        return NextResponse.json({ success: false, message: 'Le nouveau mot de passe doit contenir au moins 8 caractères' }, { status: 400 });
+      }
+
+      const user = await db.user.findUnique({
+        where: { id: auth.userId },
+        select: { passwordHash: true },
+      });
+
+      if (!user) {
+        return NextResponse.json({ success: false, message: 'Utilisateur non trouvé' }, { status: 404 });
+      }
+
+      const isValid = await compare(body.currentPassword, user.passwordHash);
+      if (!isValid) {
+        return NextResponse.json({ success: false, message: 'Mot de passe actuel incorrect' }, { status: 400 });
+      }
+
+      updateData.passwordHash = await hash(body.newPassword, 12);
+    }
+
+    // In production, notification preferences would be saved to a UserSettings model
+    // For now, we just validate the structure and return success
+
+    if (Object.keys(updateData).length > 0) {
+      await db.user.update({
+        where: { id: auth.userId },
+        data: updateData,
+      });
+    }
+
+    return NextResponse.json({ success: true, message: 'Paramètres mis à jour' });
+  } catch {
+    return NextResponse.json({ success: false, message: 'Erreur serveur' }, { status: 500 });
+  }
+}

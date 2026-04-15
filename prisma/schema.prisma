@@ -18,9 +18,13 @@ model User {
   xp            Int      @default(0)
   level         Int      @default(0)
   streak        Int      @default(0)
+  suspended     Boolean  @default(false)
   lastActiveAt  DateTime @default(now())
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  organizationId String?
+  organization  Organization? @relation(fields: [organizationId], references: [id])
 
   progress      UserProgress[]
   documents     Document[]
@@ -28,6 +32,31 @@ model User {
   notifications Notification[]
   badges        Badge[]
   quizAttempts  QuizAttempt[]
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  domain      String?  @unique
+  plan        String   @default("enterprise")
+  seats       Int      @default(5)
+  logo        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members     User[]
+  reports     TeamReport[]
+}
+
+model TeamReport {
+  id             String   @id @default(cuid())
+  organizationId String
+  type           String   @default("weekly")
+  data           String   // JSON string with report data
+  generatedAt    DateTime @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
 
 model Path {
