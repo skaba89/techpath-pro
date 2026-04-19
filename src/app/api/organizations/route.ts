@@ -56,15 +56,15 @@ export async function GET(request: Request) {
 
     // Get team stats
     const totalProgress = await db.userProgress.count({
-      where: { userId: { in: members.map(m => m.id) }, status: 'completed' },
+      where: { userId: { in: members.map((m: { id: string }) => m.id) }, status: 'completed' },
     });
 
     const totalCertificates = await db.certificate.count({
-      where: { userId: { in: members.map(m => m.id) } },
+      where: { userId: { in: members.map((m: { id: string }) => m.id) } },
     });
 
     const activeThisWeek = members.filter(
-      m => new Date(m.lastActiveAt) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+      (m: { lastActiveAt: Date }) => new Date(m.lastActiveAt) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
     ).length;
 
     // Get recent team reports

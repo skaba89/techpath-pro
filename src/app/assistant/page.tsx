@@ -132,7 +132,13 @@ export default function AssistantPage() {
     return [...contextual.slice(0, 3), ...generalQuestions.slice(0, 3)];
   };
 
-  if (authLoading || !user) return null;
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen bg-bg flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   const isLimited = user.plan === 'starter';
   const isAtLimit = remaining !== null && remaining <= 0;

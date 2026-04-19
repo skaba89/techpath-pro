@@ -61,11 +61,10 @@ export async function POST(request: Request) {
       },
     });
 
-    // Create response with session cookie
+    // Create response with session cookie (token sent ONLY via httpOnly cookie)
     const response = NextResponse.json({
       success: true,
       user: userWithoutPassword,
-      token,
     });
 
     // Set httpOnly cookie

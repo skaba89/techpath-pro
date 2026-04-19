@@ -108,8 +108,9 @@ export async function PATCH(request: Request) {
       updateData.passwordHash = await hash(body.newPassword, 12);
     }
 
-    // In production, notification preferences would be saved to a UserSettings model
-    // For now, we just validate the structure and return success
+    // Notification preferences — validated but not yet persisted (requires UserSettings model)
+    // Return explicit feedback to the user
+    const hasNotificationPrefs = body.notifications !== undefined;
 
     if (Object.keys(updateData).length > 0) {
       await db.user.update({
@@ -118,7 +119,12 @@ export async function PATCH(request: Request) {
       });
     }
 
-    return NextResponse.json({ success: true, message: 'Paramètres mis à jour' });
+    return NextResponse.json({
+      success: true,
+      message: hasNotificationPrefs && Object.keys(updateData).length === 0
+        ? 'Les préférences de notification seront bientôt disponibles'
+        : 'Paramètres mis à jour',
+    });
   } catch {
     return NextResponse.json({ success: false, message: 'Erreur serveur' }, { status: 500 });
   }

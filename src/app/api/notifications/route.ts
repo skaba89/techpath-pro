@@ -52,11 +52,15 @@ export async function POST(request: Request) {
   try {
     const auth = await getAuthenticatedUser(request);
     if (!auth) return unauthorizedResponse();
-    const userId = auth.userId;
 
-    const { title, message, type } = await request.json();
-    if (!title || !message) {
-      return NextResponse.json({ success: false, message: 'Titre et message requis' }, { status: 400 });
+    // Only admins can create notifications via API
+    if (auth.role !== 'admin') {
+      return NextResponse.json({ success: false, message: 'Seuls les administrateurs peuvent créer des notifications' }, { status: 403 });
+    }
+
+    const { userId, title, message, type } = await request.json();
+    if (!userId || !title || !message) {
+      return NextResponse.json({ success: false, message: 'userId, titre et message requis' }, { status: 400 });
     }
 
     const notification = await db.notification.create({

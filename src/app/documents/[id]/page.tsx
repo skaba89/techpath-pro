@@ -127,21 +127,24 @@ export default function DocumentDetailPage() {
     if (!user || !document || !confirm('Régénérer le contenu avec l\'IA ? Le contenu actuel sera remplacé.')) return;
     setRegenerating(true);
     try {
-      const docContent: DocumentContent = JSON.parse(document.content);
-      const res = await fetch('/api/documents/generate', {
-        method: 'POST',
+      // Use PUT to update existing document instead of creating a new one
+      const res = await fetch(`/api/documents/${docId}`, {
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          pathId: document.path?.id,
-          type: document.type,
-          topic: document.title,
+          regenerate: true,
         }),
       });
       const data = await res.json();
       if (data.success) {
-        router.push(`/documents/${data.document.id}`);
+        setDocument(data.document);
+        setEditContent(data.document.content);
+      } else if (data.limitReached) {
+        alert(data.message || 'Limite quotidienne atteinte');
+      } else {
+        alert(data.message || 'Erreur lors de la régénération');
       }
     } catch {
       alert('Erreur lors de la régénération');
@@ -169,7 +172,13 @@ export default function DocumentDetailPage() {
     }
   };
 
-  if (authLoading || !user) return null;
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen bg-bg flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (loading) {
     return (

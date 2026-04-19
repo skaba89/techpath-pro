@@ -1,12 +1,18 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedUser, unauthorizedResponse, forbiddenResponse } from '@/lib/api-auth';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+    if (auth.role !== 'admin') return forbiddenResponse('Accès réservé aux administrateurs');
+
     const totalUsers = await db.user.count({ where: { role: { not: 'admin' } } });
-    const proUsers = await db.user.count({ where: { plan: 'pro' } });
+    const proUsers = await db.user.count({ where: { plan: 'pro', role: { not: 'admin' } } });
     const activeThisWeek = await db.user.count({
       where: {
+        role: { not: 'admin' },
         lastActiveAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
       },
     });
@@ -16,9 +22,10 @@ export async function GET() {
     const totalDocuments = await db.document.count();
     const totalCertificates = await db.certificate.count();
 
-    // Revenue estimate (simplified)
-    const starterUsers = await db.user.count({ where: { plan: 'starter' } });
-    const monthlyRevenue = starterUsers * 29 + proUsers * 59;
+    // Revenue estimate (simplified) — excludes admin accounts
+    const starterUsers = await db.user.count({ where: { plan: 'starter', role: { not: 'admin' } } });
+    const enterpriseUsers = await db.user.count({ where: { plan: 'enterprise', role: { not: 'admin' } } });
+    const monthlyRevenue = starterUsers * 29 + proUsers * 59 + enterpriseUsers * 149;
 
     // Popular paths
     const popularPaths = await db.path.findMany({
@@ -45,7 +52,7 @@ export async function GET() {
     const planDistribution = {
       starter: starterUsers,
       pro: proUsers,
-      enterprise: await db.user.count({ where: { plan: 'enterprise' } }),
+      enterprise: enterpriseUsers,
     };
 
     return NextResponse.json({

@@ -45,8 +45,11 @@ export async function middleware(request: NextRequest) {
     route => pathname.startsWith(route)
   );
 
-  // Read token from cookie
-  const token = request.cookies.get('techpath_session')?.value;
+  // Read token from cookie or Authorization header
+  const cookieToken = request.cookies.get('techpath_session')?.value;
+  const authHeader = request.headers.get('authorization');
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  const token = cookieToken || bearerToken;
 
   let authPayload: { userId: string; email: string; role: string; plan: string } | null = null;
 

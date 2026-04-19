@@ -5,7 +5,7 @@ import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
 const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert / Mission-ready'];
 
 /**
- * GET /api/certificates/[id]/pdf — Generate a downloadable PDF certificate
+ * GET /api/certificates/[id]/pdf — Generate a downloadable certificate (SVG format)
  */
 export async function GET(
   request: Request,

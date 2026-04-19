@@ -34,14 +34,21 @@ export default function LeaderboardPage() {
   }, [period]);
 
   useEffect(() => {
+    setLoading(true);
     fetchLeaderboard().finally(() => setLoading(false));
   }, [fetchLeaderboard]);
 
-  useEffect(() => { setLoading(true); fetchLeaderboard().finally(() => setLoading(false)); }, [period, fetchLeaderboard]);
+  const stableLeaderboard = loading ? [] : leaderboard;
 
-  if (authLoading || !user) return null;
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen bg-bg flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
-  const myRank = leaderboard.find(u => u.id === user.id)?.rank || '-';
+  const myRank = stableLeaderboard.find(u => u.id === user.id)?.rank || '-';
 
   return (
     <div className="min-h-screen bg-bg">
@@ -77,15 +84,15 @@ export default function LeaderboardPage() {
         </div>
 
         {/* Podium - top 3 */}
-        {leaderboard.length >= 3 && (
+        {stableLeaderboard.length >= 3 && (
           <div className="flex items-end justify-center gap-4 pt-8">
             {/* 2nd place */}
             <div className="text-center flex-1 max-w-[160px]">
               <div className="w-14 h-14 rounded-full bg-gray-300 mx-auto flex items-center justify-center text-white font-bold text-lg mb-2">
-                {leaderboard[1].name.charAt(0)}
+                {stableLeaderboard[1]?.name?.charAt(0) || '?'}
               </div>
-              <p className="font-bold text-primary text-sm truncate">{leaderboard[1].name}</p>
-              <p className="text-xs text-text-light">{leaderboard[1].xp.toLocaleString()} XP</p>
+              <p className="font-bold text-primary text-sm truncate">{stableLeaderboard[1]?.name || '—'}</p>
+              <p className="text-xs text-text-light">{stableLeaderboard[1]?.xp?.toLocaleString() || 0} XP</p>
               <div className="mt-2 bg-gray-200 rounded-t-xl h-24 flex items-center justify-center">
                 <span className="text-3xl font-extrabold text-gray-400">2</span>
               </div>
@@ -93,10 +100,10 @@ export default function LeaderboardPage() {
             {/* 1st place */}
             <div className="text-center flex-1 max-w-[160px]">
               <div className="w-16 h-16 rounded-full bg-yellow-400 mx-auto flex items-center justify-center text-white font-bold text-xl mb-2 ring-4 ring-yellow-300">
-                {leaderboard[0].name.charAt(0)}
+                {stableLeaderboard[0]?.name?.charAt(0) || '?'}
               </div>
-              <p className="font-bold text-primary text-sm truncate">{leaderboard[0].name}</p>
-              <p className="text-xs text-text-light">{leaderboard[0].xp.toLocaleString()} XP</p>
+              <p className="font-bold text-primary text-sm truncate">{stableLeaderboard[0]?.name || '—'}</p>
+              <p className="text-xs text-text-light">{stableLeaderboard[0]?.xp?.toLocaleString() || 0} XP</p>
               <div className="mt-2 bg-yellow-100 rounded-t-xl h-32 flex items-center justify-center">
                 <span className="text-4xl font-extrabold text-yellow-500">1</span>
               </div>
@@ -104,10 +111,10 @@ export default function LeaderboardPage() {
             {/* 3rd place */}
             <div className="text-center flex-1 max-w-[160px]">
               <div className="w-14 h-14 rounded-full bg-orange-400 mx-auto flex items-center justify-center text-white font-bold text-lg mb-2">
-                {leaderboard[2].name.charAt(0)}
+                {stableLeaderboard[2]?.name?.charAt(0) || '?'}
               </div>
-              <p className="font-bold text-primary text-sm truncate">{leaderboard[2].name}</p>
-              <p className="text-xs text-text-light">{leaderboard[2].xp.toLocaleString()} XP</p>
+              <p className="font-bold text-primary text-sm truncate">{stableLeaderboard[2]?.name || '—'}</p>
+              <p className="text-xs text-text-light">{stableLeaderboard[2]?.xp?.toLocaleString() || 0} XP</p>
               <div className="mt-2 bg-orange-100 rounded-t-xl h-20 flex items-center justify-center">
                 <span className="text-3xl font-extrabold text-orange-400">3</span>
               </div>
@@ -133,7 +140,7 @@ export default function LeaderboardPage() {
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {leaderboard.map((u) => (
+              {stableLeaderboard.map((u) => (
                 <div
                   key={u.id}
                   className={`px-5 py-3.5 grid grid-cols-12 gap-2 items-center transition ${u.id === user.id ? 'bg-accent/5' : 'hover:bg-bg'}`}

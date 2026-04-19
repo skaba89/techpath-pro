@@ -35,16 +35,16 @@ export async function GET(request: Request) {
     });
 
     // Get enrollment counts for each path
-    const pathIds = paths.map(p => p.id);
+    const pathIds = paths.map((p: { id: string }) => p.id);
     const enrollmentCounts = await db.userProgress.groupBy({
       by: ['pathId'],
       where: { pathId: { in: pathIds } },
       _count: { id: true },
     });
 
-    const enrollmentMap = new Map(enrollmentCounts.map(e => [e.pathId, e._count.id]));
+    const enrollmentMap = new Map(enrollmentCounts.map((e: { pathId: string; _count: { id: number } }) => [e.pathId, e._count.id]));
 
-    const enrichedPaths = paths.map(p => ({
+    const enrichedPaths = paths.map((p: { id: string } & Record<string, unknown>) => ({
       ...p,
       enrollmentCount: enrollmentMap.get(p.id) || 0,
     }));

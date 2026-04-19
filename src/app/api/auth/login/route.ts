@@ -17,6 +17,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'Identifiants incorrects' }, { status: 401 });
     }
 
+    // Check if user is suspended
+    if (user.suspended) {
+      return NextResponse.json({ success: false, message: 'Votre compte a été suspendu. Contactez le support.' }, { status: 403 });
+    }
+
     const isValid = await bcrypt.compare(password, user.passwordHash);
     if (!isValid) {
       return NextResponse.json({ success: false, message: 'Identifiants incorrects' }, { status: 401 });
@@ -38,11 +43,10 @@ export async function POST(request: Request) {
       plan: user.plan,
     });
 
-    // Create response with session cookie
+    // Create response with session cookie (token sent ONLY via httpOnly cookie)
     const response = NextResponse.json({
       success: true,
       user: userWithoutPassword,
-      token, // Also send token for client-side storage
     });
 
     // Set httpOnly cookie

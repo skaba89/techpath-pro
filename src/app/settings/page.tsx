@@ -155,7 +155,13 @@ export default function SettingsPage() {
     }
   };
 
-  if (authLoading || !user) return null;
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen bg-bg flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   const planLabels: Record<string, { label: string; price: string; features: string }> = {
     starter: { label: 'Starter', price: '29€/mois', features: '3 parcours, 5 docs IA/mois' },
