@@ -70,9 +70,22 @@ export async function POST(request: Request) {
       }
 
       case 'customer.subscription.updated': {
-        const userId = eventData.metadata?.userId;
+        // Subscription update events may not carry metadata from checkout.
+        // Look up user by stripeCustomerId as fallback.
+        const customerId = eventData.customer as string;
+        const metadataUserId = eventData.metadata?.userId;
         const planId = eventData.metadata?.planId as PlanId | undefined;
         const currentPeriodEnd = eventData.current_period_end as number | undefined;
+
+        // Try metadata first, then fall back to DB lookup by stripeCustomerId
+        let userId: string | null = metadataUserId || null;
+        if (!userId && customerId) {
+          const customerUser = await db.user.findFirst({
+            where: { stripeCustomerId: customerId },
+            select: { id: true },
+          });
+          userId = customerUser?.id || null;
+        }
 
         if (userId) {
           const updateData: Record<string, unknown> = {};
@@ -96,7 +109,18 @@ export async function POST(request: Request) {
       }
 
       case 'customer.subscription.deleted': {
-        const userId = eventData.metadata?.userId;
+        const metadataUserId = eventData.metadata?.userId;
+        const customerId = eventData.customer as string;
+
+        // Try metadata first, then fall back to DB lookup
+        let userId: string | null = metadataUserId || null;
+        if (!userId && customerId) {
+          const customerUser = await db.user.findFirst({
+            where: { stripeCustomerId: customerId },
+            select: { id: true },
+          });
+          userId = customerUser?.id || null;
+        }
 
         if (userId) {
           await db.user.update({

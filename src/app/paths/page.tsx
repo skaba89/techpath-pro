@@ -1,9 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { paths } from '@/lib/data';
 import { useAuth } from '@/hooks/use-auth';
+
+interface PathItem {
+  id: string;
+  slug: string;
+  title: string;
+  domain: string;
+  category: string;
+  description: string;
+  icon: string;
+  levelCount: number;
+  durationWeeks: number;
+  difficulty: string;
+  modulesCount: number;
+  color: string;
+}
 
 const categories = ['Tous', 'Data', 'Cloud', 'DevOps', 'BI', 'Langages'];
 
@@ -11,6 +25,22 @@ export default function PathsPage() {
   const { user, loading, logout } = useAuth(true);
   const [activeCategory, setActiveCategory] = useState('Tous');
   const [search, setSearch] = useState('');
+  const [paths, setPaths] = useState<PathItem[]>([]);
+  const [pathsLoading, setPathsLoading] = useState(true);
+
+  const fetchPaths = useCallback(async () => {
+    try {
+      const res = await fetch('/api/paths');
+      const data = await res.json();
+      if (data.success) setPaths(data.paths);
+    } catch (e) {
+      console.error('Failed to fetch paths:', e);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPaths().finally(() => setPathsLoading(false));
+  }, [fetchPaths]);
 
   if (loading || !user) return null;
 
@@ -50,26 +80,32 @@ export default function PathsPage() {
         </div>
 
         {/* Paths grid */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map(p => (
-            <Link key={p.id} href={`/paths/${p.slug}`} className="p-6 rounded-2xl bg-white border border-border hover:border-accent/30 hover:shadow-lg transition-all duration-300 group">
-              <div className="text-5xl mb-4">{p.icon}</div>
-              <h3 className="text-lg font-bold text-primary group-hover:text-accent transition">{p.title}</h3>
-              <p className="text-sm text-text-light mt-2 line-clamp-2">{p.description}</p>
-              <div className="flex items-center gap-3 mt-4 flex-wrap">
-                <span className="text-xs px-2.5 py-1 rounded-full font-medium" style={{ backgroundColor: p.color + '15', color: p.color }}>{p.category}</span>
-                <span className="text-xs text-text-light">{p.levelCount} niveaux</span>
-                <span className="text-xs text-text-light">{p.durationWeeks} sem.</span>
-                <span className="text-xs text-text-light">{p.modulesCount} modules</span>
-              </div>
-              <div className="mt-4 flex items-center text-accent text-sm font-medium opacity-0 group-hover:opacity-100 transition">
-                Commencer le parcours →
-              </div>
-            </Link>
-          ))}
-        </div>
+        {pathsLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.map(p => (
+              <Link key={p.id} href={`/paths/${p.slug}`} className="p-6 rounded-2xl bg-white border border-border hover:border-accent/30 hover:shadow-lg transition-all duration-300 group">
+                <div className="text-5xl mb-4">{p.icon}</div>
+                <h3 className="text-lg font-bold text-primary group-hover:text-accent transition">{p.title}</h3>
+                <p className="text-sm text-text-light mt-2 line-clamp-2">{p.description}</p>
+                <div className="flex items-center gap-3 mt-4 flex-wrap">
+                  <span className="text-xs px-2.5 py-1 rounded-full font-medium" style={{ backgroundColor: p.color + '15', color: p.color }}>{p.category}</span>
+                  <span className="text-xs text-text-light">{p.levelCount} niveaux</span>
+                  <span className="text-xs text-text-light">{p.durationWeeks} sem.</span>
+                  <span className="text-xs text-text-light">{p.modulesCount} modules</span>
+                </div>
+                <div className="mt-4 flex items-center text-accent text-sm font-medium opacity-0 group-hover:opacity-100 transition">
+                  Commencer le parcours →
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
 
-        {filtered.length === 0 && (
+        {filtered.length === 0 && !pathsLoading && (
           <div className="text-center py-16 text-text-light">
             <div className="text-4xl mb-4">🔍</div>
             <p>Aucun parcours trouvé pour cette recherche.</p>

@@ -79,6 +79,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'moduleId, pathId et status sont requis' }, { status: 400 });
     }
 
+    // Check existing progress BEFORE upsert to determine if XP should be awarded
+    const existingProgress = await db.userProgress.findUnique({
+      where: { userId_moduleId: { userId, moduleId } },
+    });
+    const wasAlreadyCompleted = existingProgress?.status === 'completed';
+
     const progress = await db.userProgress.upsert({
       where: {
         userId_moduleId: { userId, moduleId },
@@ -100,7 +106,6 @@ export async function POST(request: Request) {
 
     // Update user XP if completed — only award XP if this is a new completion (not re-completing)
     if (status === 'completed') {
-      const wasAlreadyCompleted = progress.status === 'completed';
       if (!wasAlreadyCompleted) {
         const mod = await db.module.findUnique({ where: { id: moduleId } });
         if (mod) {

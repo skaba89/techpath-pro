@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
 
 export async function GET(request: Request) {
   try {
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+
     const { searchParams } = new URL(request.url);
     const period = searchParams.get('period') || 'all';
 

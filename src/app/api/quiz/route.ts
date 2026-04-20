@@ -112,7 +112,8 @@ export async function POST(request: Request) {
         correctAnswers,
         totalQuestions,
         passed,
-        xpGained: passed ? (moduleData.type === 'project' ? 50 : moduleData.type === 'quiz' ? 30 : 20) : 0,
+        xpGained: passed && canEarnXp ? (moduleData.type === 'project' ? 50 : moduleData.type === 'quiz' ? 30 : 20) : 0,
+        xpCapped: passed && !canEarnXp,
         answers: parsedAnswers,
       },
     });

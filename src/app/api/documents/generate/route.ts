@@ -26,6 +26,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'Type et sujet requis' }, { status: 400 });
     }
 
+    // Validate document type
+    const validTypes = ['course_material', 'exercise_sheet', 'project_brief', 'study_guide', 'certificate_template'];
+    if (!validTypes.includes(type)) {
+      return NextResponse.json({ success: false, message: `Type invalide. Valeurs acceptées : ${validTypes.join(', ')}` }, { status: 400 });
+    }
+
     // Check AI usage limits
     const limitCheck = await checkAiLimit(userId, auth.plan);
     if (!limitCheck.allowed) {
@@ -36,10 +42,13 @@ export async function POST(request: Request) {
       }, { status: 429 });
     }
 
-    // Get path info
+    // Validate pathId if provided
     let pathInfo = null;
     if (pathId) {
       pathInfo = await db.path.findUnique({ where: { id: pathId } });
+      if (!pathInfo) {
+        return NextResponse.json({ success: false, message: 'Parcours non trouvé' }, { status: 400 });
+      }
     }
 
     const pathTitle = pathInfo?.title || 'Général';
