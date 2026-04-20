@@ -183,7 +183,7 @@ export default function DashboardPage() {
 
   const loading = dataLoading;
 
-  const levelPercent = progress ? Math.round((progress.xp / 5000) * 100) : 0;
+  const levelPercent = progress ? Math.min(100, Math.round(((progress.xp % 5000) / 5000) * 100)) : 0;
 
   const recommendations = [
     { id: 'r1', title: 'Maîtriser les CTE et Window Functions SQL', pathTitle: 'SQL', level: 3, reason: 'Basé sur votre progression SQL', type: 'module' as const },

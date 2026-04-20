@@ -6,8 +6,19 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const period = searchParams.get('period') || 'all';
 
+    const where: Record<string, unknown> = { role: { not: 'admin' } };
+
+    // Apply period filter in the database query
+    if (period === 'week') {
+      const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      where.lastActiveAt = { gte: weekAgo };
+    } else if (period === 'month') {
+      const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      where.lastActiveAt = { gte: monthAgo };
+    }
+
     const users = await db.user.findMany({
-      where: { role: { not: 'admin' } },
+      where,
       select: {
         id: true,
         name: true,
@@ -24,17 +35,7 @@ export async function GET(request: Request) {
       take: 50,
     });
 
-    const now = new Date();
-    let filtered: typeof users = users;
-    if (period === 'week') {
-      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      filtered = users.filter((u: { lastActiveAt: Date }) => u.lastActiveAt >= weekAgo);
-    } else if (period === 'month') {
-      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      filtered = users.filter((u: { lastActiveAt: Date }) => u.lastActiveAt >= monthAgo);
-    }
-
-    const ranked = filtered.map((u: (typeof users)[number], i: number) => ({
+    const ranked = users.map((u: (typeof users)[number], i: number) => ({
       ...u,
       rank: i + 1,
     }));

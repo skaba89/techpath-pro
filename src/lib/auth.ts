@@ -8,9 +8,10 @@ export interface AuthPayload {
   plan: string;
 }
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'techpath-pro-secret-key-change-in-production-2026'
-);
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable is required. Set it in .env');
+}
+const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET);
 
 const COOKIE_NAME = 'techpath_session';
 const TOKEN_EXPIRY = '7d'; // 7 days

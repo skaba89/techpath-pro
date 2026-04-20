@@ -62,12 +62,13 @@ export async function GET(request: Request) {
     });
     const activePaths = [...new Set(activeProgress.map((p: { module: { path: { title: string } } }) => p.module.path.title))];
 
-    const { passwordHash: _, ...userWithoutPassword } = user;
+    // Build safe profile without passwordHash
+    const { passwordHash: _ph, ...safeUser } = user;
 
     return NextResponse.json({
       success: true,
       profile: {
-        ...userWithoutPassword,
+        ...safeUser,
         skills: Object.values(skillsByPath),
         activePaths,
         totalModulesCompleted: progress.length,

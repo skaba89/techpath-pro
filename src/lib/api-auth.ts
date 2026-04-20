@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getAuthFromRequest } from '@/lib/auth';
+import { db } from '@/lib/db';
 
 /**
  * Get authenticated user ID from request.
  * The middleware sets x-auth-user-id header after JWT verification.
  * Falls back to JWT verification from cookie/Bearer token if middleware didn't set headers.
- * 
- * Returns { userId, email, role, plan } or null if not authenticated.
+ * Always verifies role/plan against the database to avoid stale JWT data.
+ *
+ * Returns { userId, email, role, plan, suspended } or null if not authenticated.
  */
 export async function getAuthenticatedUser(request: Request): Promise<{
   userId: string;
@@ -14,20 +16,38 @@ export async function getAuthenticatedUser(request: Request): Promise<{
   role: string;
   plan: string;
 } | null> {
-  // Priority 1: Use middleware-injected headers (most secure, already verified)
+  let userId: string | null = null;
+  let email: string | null = null;
+
+  // Priority 1: Use middleware-injected headers (already verified JWT)
   const middlewareUserId = request.headers.get('x-auth-user-id');
   if (middlewareUserId) {
-    return {
-      userId: middlewareUserId,
-      email: request.headers.get('x-auth-email') || '',
-      role: request.headers.get('x-auth-role') || 'learner',
-      plan: request.headers.get('x-auth-plan') || 'starter',
-    };
+    userId = middlewareUserId;
+    email = request.headers.get('x-auth-email') || '';
+  } else {
+    // Priority 2: Verify JWT directly from cookie/Bearer token
+    const auth = await getAuthFromRequest(request);
+    if (!auth) return null;
+    userId = auth.userId;
+    email = auth.email;
   }
 
-  // Priority 2: Verify JWT directly from cookie/Bearer token
-  const auth = await getAuthFromRequest(request);
-  return auth;
+  // Always verify user status and current role/plan from the database
+  // This prevents stale JWT claims from granting incorrect access
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { role: true, plan: true, suspended: true },
+  });
+
+  if (!user) return null;
+  if (user.suspended) return null;
+
+  return {
+    userId,
+    email: email || '',
+    role: user.role,
+    plan: user.plan,
+  };
 }
 
 /**

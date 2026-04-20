@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const userId = auth.userId;
 
     const notifications = await db.notification.findMany({
-      where: { userId },
+      where: { userId, type: { not: 'ai_usage' } },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
@@ -37,7 +37,7 @@ export async function PUT(request: Request) {
       });
     } else if (notificationId) {
       await db.notification.update({
-        where: { id: notificationId },
+        where: { id: notificationId, userId },
         data: { read: true },
       });
     }

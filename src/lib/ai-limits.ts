@@ -30,32 +30,19 @@ export async function checkAiLimit(userId: string, plan: string): Promise<{
   }
 
   // Count today's AI-related notifications as a proxy for usage
-  // We use a dedicated approach: count documents generated + assistant messages
+  // We use a dedicated notification type 'ai_usage' as the single source of truth
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   const todayStr = today.toISOString();
 
-  // Count documents generated today
-  const docsGenerated = await db.document.count({
-    where: {
-      userId,
-      status: 'generated',
-      createdAt: { gte: todayStr },
-    },
-  });
-
-  // Count modules generated today (via content update)
-  // We use notifications as a proxy for assistant usage
-  const assistantNotifications = await db.notification.count({
+  const used = await db.notification.count({
     where: {
       userId,
       type: 'ai_usage',
       createdAt: { gte: todayStr },
     },
   });
-
-  const used = docsGenerated + assistantNotifications;
   const remaining = Math.max(0, config.dailyLimit - used);
 
   return {

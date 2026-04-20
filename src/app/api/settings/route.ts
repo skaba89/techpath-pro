@@ -113,17 +113,38 @@ export async function PATCH(request: Request) {
     const hasNotificationPrefs = body.notifications !== undefined;
 
     if (Object.keys(updateData).length > 0) {
-      await db.user.update({
+      const updatedUser = await db.user.update({
         where: { id: auth.userId },
         data: updateData,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          avatar: true,
+          role: true,
+          plan: true,
+          xp: true,
+          level: true,
+          streak: true,
+          lastActiveAt: true,
+          createdAt: true,
+        },
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: hasNotificationPrefs && Object.keys(updateData).length === 0
+          ? 'Les préférences de notification seront bientôt disponibles'
+          : 'Paramètres mis à jour',
+        settings: updatedUser,
       });
     }
 
     return NextResponse.json({
       success: true,
-      message: hasNotificationPrefs && Object.keys(updateData).length === 0
+      message: hasNotificationPrefs
         ? 'Les préférences de notification seront bientôt disponibles'
-        : 'Paramètres mis à jour',
+        : 'Aucune modification',
     });
   } catch {
     return NextResponse.json({ success: false, message: 'Erreur serveur' }, { status: 500 });

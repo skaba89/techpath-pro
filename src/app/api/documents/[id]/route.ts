@@ -99,7 +99,12 @@ Règles : tout en français, technique et précis, avec exemples et code. Struct
       return NextResponse.json({ success: true, document });
     }
 
-    // Standard update
+    // Standard update — validate status value
+    const validStatuses = ['draft', 'generated', 'published'];
+    if (body.status && !validStatuses.includes(body.status)) {
+      return NextResponse.json({ success: false, message: 'Statut invalide. Valeurs acceptées : draft, generated, published' }, { status: 400 });
+    }
+
     const document = await db.document.update({
       where: { id },
       data: {

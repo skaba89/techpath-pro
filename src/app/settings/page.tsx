@@ -63,7 +63,13 @@ export default function SettingsPage() {
       if (data.success) {
         setSettings(data.settings);
         setEditName(data.settings.name);
-        setNotifications(data.settings.notifications);
+        setNotifications(data.settings.notifications ?? {
+          streakReminder: true,
+          newModules: true,
+          certificates: true,
+          weeklyDigest: true,
+          marketing: false,
+        });
       }
     } catch (e) {
       console.error('Failed to fetch settings:', e);

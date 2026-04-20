@@ -88,27 +88,36 @@ export async function POST(request: Request) {
         moduleId,
         pathId,
         status,
-        score: score || null,
+        score: score ?? null,
         completedAt: status === 'completed' ? new Date() : null,
       },
       update: {
         status,
-        score: score || undefined,
+        score: score !== undefined ? score : undefined,
         completedAt: status === 'completed' ? new Date() : null,
       },
     });
 
-    // Update user XP if completed
+    // Update user XP if completed — only award XP if this is a new completion (not re-completing)
     if (status === 'completed') {
-      const mod = await db.module.findUnique({ where: { id: moduleId } });
-      if (mod) {
-        const xpGain = mod.type === 'project' ? 50 : mod.type === 'quiz' ? 30 : 20;
+      const wasAlreadyCompleted = progress.status === 'completed';
+      if (!wasAlreadyCompleted) {
+        const mod = await db.module.findUnique({ where: { id: moduleId } });
+        if (mod) {
+          const xpGain = mod.type === 'project' ? 50 : mod.type === 'quiz' ? 30 : 20;
+          await db.user.update({
+            where: { id: userId },
+            data: {
+              xp: { increment: xpGain },
+              lastActiveAt: new Date(),
+            },
+          });
+        }
+      } else {
+        // Module already completed, just update lastActiveAt
         await db.user.update({
           where: { id: userId },
-          data: {
-            xp: { increment: xpGain },
-            lastActiveAt: new Date(),
-          },
+          data: { lastActiveAt: new Date() },
         });
       }
     }

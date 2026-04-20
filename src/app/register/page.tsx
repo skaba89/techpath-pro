@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', plan: 'starter', cgu: false });
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get('redirect') || '/dashboard';
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', cgu: false });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -20,12 +22,12 @@ export default function RegisterPage() {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: form.name, email: form.email, password: form.password, plan: form.plan }),
+        body: JSON.stringify({ name: form.name, email: form.email, password: form.password }),
       });
       const data = await res.json();
       if (data.success) {
         // JWT is set as httpOnly cookie by the server
-        router.push('/dashboard');
+        router.push(redirect);
       } else {
         setError(data.message || 'Erreur lors de l\'inscription');
       }
@@ -66,21 +68,9 @@ export default function RegisterPage() {
             <label className="block text-sm font-medium text-primary mb-1.5">Confirmer le mot de passe</label>
             <input type="password" value={form.confirmPassword} onChange={e => setForm(f => ({ ...f, confirmPassword: e.target.value }))} className="w-full px-4 py-3 rounded-xl border border-border bg-bg text-primary focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition" placeholder="Confirmez" required />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-primary mb-2">Plan choisi</label>
-            <div className="grid grid-cols-2 gap-3">
-              {[{ id: 'starter', label: 'Starter', price: '29€/mois' }, { id: 'pro', label: 'Pro', price: '59€/mois' }].map(p => (
-                <label key={p.id} className={`p-3 rounded-xl border-2 cursor-pointer transition text-center ${form.plan === p.id ? 'border-accent bg-accent/5' : 'border-border hover:border-primary/30'}`}>
-                  <input type="radio" name="plan" value={p.id} checked={form.plan === p.id} onChange={e => setForm(f => ({ ...f, plan: e.target.value }))} className="sr-only" />
-                  <div className="font-bold text-primary text-sm">{p.label}</div>
-                  <div className="text-xs text-text-light">{p.price}</div>
-                </label>
-              ))}
-            </div>
-          </div>
           <label className="flex items-start gap-2 cursor-pointer">
             <input type="checkbox" checked={form.cgu} onChange={e => setForm(f => ({ ...f, cgu: e.target.checked }))} className="mt-1 accent-accent" />
-            <span className="text-xs text-text-light">J&apos;accepte les <a href="#" className="text-accent">conditions générales</a> et la <a href="#" className="text-accent">politique de confidentialité</a></span>
+            <span className="text-xs text-text-light">J&apos;accepte les <Link href="/legal/cgu" className="text-accent">conditions générales</Link> et la <Link href="/legal/privacy" className="text-accent">politique de confidentialité</Link></span>
           </label>
           <button type="submit" disabled={loading} className="w-full py-3 rounded-xl bg-accent text-white font-semibold hover:bg-accent-light transition shadow-lg shadow-accent/20 disabled:opacity-50">
             {loading ? 'Création...' : 'Créer mon compte'}

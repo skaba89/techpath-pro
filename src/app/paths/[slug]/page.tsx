@@ -59,7 +59,8 @@ const typeLabels: Record<string, string> = { lesson: 'Leçon', exercise: 'Exerci
 
 export default function PathDetailPage() {
   const params = useParams();
-  const slug = params.slug as string;
+  const slugParam = params.slug;
+  const slug = Array.isArray(slugParam) ? slugParam[0] : slugParam;
   const [activeLevel, setActiveLevel] = useState(0);
   const [pathData, setPathData] = useState<PathData | null>(null);
   const [moduleProgress, setModuleProgress] = useState<Record<string, string>>({});

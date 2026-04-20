@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import ZAI from 'z-ai-web-dev-sdk';
-import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
+import { getAuthenticatedUser, unauthorizedResponse, forbiddenResponse } from '@/lib/api-auth';
+import { checkAiLimit, recordAiUsage } from '@/lib/ai-limits';
 
 const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert / Mission-ready'];
 
@@ -10,6 +11,20 @@ export async function POST(request: Request) {
     const auth = await getAuthenticatedUser(request);
     if (!auth) return unauthorizedResponse();
     const userId = auth.userId;
+
+    // Only pro/enterprise/admin users can generate module content
+    if (auth.plan === 'starter' && auth.role !== 'admin') {
+      return forbiddenResponse('Génération de contenu réservée aux plans Pro et Enterprise');
+    }
+
+    // Check AI rate limit
+    const limitCheck = await checkAiLimit(userId, auth.plan);
+    if (!limitCheck.allowed) {
+      return NextResponse.json(
+        { success: false, message: `Limite IA atteinte (${limitCheck.label}). Passez au plan Pro pour un usage illimité.` },
+        { status: 429 }
+      );
+    }
 
     const { moduleId } = await request.json();
     if (!moduleId) {
@@ -110,6 +125,9 @@ Génère un contenu riche et détaillé avec les 3 versions pédagogiques et au 
       where: { id: moduleId },
       data: { content: JSON.stringify(content) },
     });
+
+    // Record AI usage
+    await recordAiUsage(userId, 'module', `generate: ${moduleData.title}`);
 
     return NextResponse.json({ success: true, content });
   } catch (error) {

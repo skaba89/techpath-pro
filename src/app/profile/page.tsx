@@ -51,6 +51,7 @@ export default function ProfilePage() {
   const fetchProfile = useCallback(async () => {
     try {
       const res = await fetch('/api/profile');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data.success) {
         setProfile(data.profile);
@@ -103,7 +104,9 @@ export default function ProfilePage() {
     );
   }
 
-  const xpPercent = Math.round((profile.xp / 5000) * 100);
+  const xpInCurrentLevel = profile.xp % 5000;
+  const xpPercent = Math.min(100, Math.round((xpInCurrentLevel / 5000) * 100));
+  const xpToNextLevel = Math.max(0, 5000 - xpInCurrentLevel);
   const roleLabel = profile.role === 'admin' ? 'Administrateur' : profile.role === 'instructor' ? 'Instructeur' : 'Apprenant';
 
   return (
@@ -167,7 +170,7 @@ export default function ProfilePage() {
           <div className="p-5 rounded-2xl bg-white border border-border">
             <div className="text-sm text-text-light mb-1">Points XP</div>
             <div className="text-2xl font-extrabold text-primary">{profile.xp.toLocaleString()}</div>
-            <div className="text-xs text-text-light">{5000 - profile.xp} XP pour le prochain niveau</div>
+            <div className="text-xs text-text-light">{xpToNextLevel} XP pour le prochain niveau</div>
           </div>
           <div className="p-5 rounded-2xl bg-white border border-border">
             <div className="text-sm text-text-light mb-1">Streak</div>

@@ -230,7 +230,7 @@ export default function TeamsPage() {
               <div className="w-full h-3 rounded-full bg-primary/10">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-accent to-accent-light transition-all"
-                  style={{ width: `${(data.stats.totalMembers / data.stats.seats) * 100}%` }}
+                  style={{ width: `${data.stats.seats > 0 ? Math.min((data.stats.totalMembers / data.stats.seats) * 100, 100) : 0}%` }}
                 />
               </div>
               <p className="text-xs text-text-light mt-2">

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=794, height=1123">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: 794px 1123px; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 794px; height: 1123px; margin: 0; padding: 0; }
+  html { background: #f2f3f4; }
+  :root { --primary: #4a6877; --accent: #be2c44; --text: #151718; --muted: #777e81; --bg: #f2f3f4; }
+  .cover { position: relative; width: 794px; height: 1123px; background: var(--bg); }
+  .bg-layer { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
+  .bg-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(74,104,119,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(74,104,119,0.025) 1px, transparent 1px); background-size: 48px 48px; }
+  .bg-year { position: absolute; right: 10px; top: 80px; font-family: 'Space Grotesk', sans-serif; font-size: 170px; font-weight: 700; color: rgba(74,104,119,0.04); line-height: 1; }
+  .structure-layer { position: absolute; inset: 0; z-index: 2; }
+  .top-bar { position: absolute; top: 0; left: 0; width: 794px; height: 14px; background: var(--primary); }
+  .accent-bar { position: absolute; left: 0; top: 14px; width: 6px; height: 180px; background: var(--accent); }
+  .thin-h { position: absolute; left: 95px; top: 580px; width: 340px; height: 1px; background: var(--primary); opacity: 0.2; }
+  .accent-v { position: absolute; right: 62px; top: 720px; width: 4px; height: 110px; background: var(--accent); }
+  .content-layer { position: absolute; inset: 0; z-index: 3; }
+  .kicker { position: absolute; left: 95px; top: 155px; font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 4.5px; text-transform: uppercase; opacity: 0.9; }
+  .hero-title { position: absolute; left: 95px; top: 210px; font-family: 'Space Grotesk', sans-serif; font-size: 50px; font-weight: 700; color: var(--text); line-height: 1.12; max-width: 530px; }
+  .hero-title .accent { color: var(--accent); }
+  .hero-sub { position: absolute; left: 95px; top: 360px; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600; color: var(--primary); opacity: 0.7; }
+  .summary { position: absolute; left: 95px; top: 415px; max-width: 430px; font-family: 'DM Sans', sans-serif; font-size: 16px; line-height: 1.7; color: var(--muted); }
+  .meta-block { position: absolute; right: 95px; top: 750px; text-align: right; font-family: 'DM Sans', sans-serif; }
+  .meta-label { font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 3px; }
+  .meta-value { font-size: 15px; color: var(--text); margin-bottom: 16px; line-height: 1.4; }
+  .footer { position: absolute; left: 95px; bottom: 55px; font-family: 'DM Sans', sans-serif; font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.55; }
+  .version { position: absolute; right: 95px; bottom: 55px; font-family: 'Space Grotesk', sans-serif; font-size: 13px; color: var(--primary); font-weight: 700; opacity: 0.45; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="bg-layer"><div class="bg-grid"></div><div class="bg-year">2026</div></div>
+  <div class="structure-layer"><div class="top-bar"></div><div class="accent-bar"></div><div class="thin-h"></div><div class="accent-v"></div></div>
+  <div class="content-layer">
+    <div class="kicker">Structure complete des parcours</div>
+    <div class="hero-title">TechPath<br><span class="accent">Parcours</span></div>
+    <div class="hero-sub">15 parcours de debutant a expert</div>
+    <div class="summary">Structure exhaustive des parcours de formation pour 15 domaines techniques : Data Engineer, Cloud Engineer, DevOps, BI, SQL, Python, dbt, Airflow, Spark, Kafka, Snowflake, BigQuery, AWS, Azure et GCP. Chaque parcours detaille les niveaux, modules, exercices, projets et preparation mission.</div>
+    <div class="meta-block">
+      <div class="meta-label">Version</div><div class="meta-value">1.0 - Avril 2026</div>
+      <div class="meta-label">Statut</div><div class="meta-value">Pret pour developpement</div>
+      <div class="meta-label">Auteur</div><div class="meta-value">Direction Pedagogique</div>
+    </div>
+    <div class="footer">TechPath Pro - Parcours de Formation</div>
+    <div class="version">V1.0</div>
+  </div>
+</div>
+</body>
+</html>

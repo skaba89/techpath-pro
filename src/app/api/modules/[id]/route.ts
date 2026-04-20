@@ -36,9 +36,26 @@ export async function GET(
       where: { userId_moduleId: { userId, moduleId: id } },
     });
 
+    // Get quiz attempts for this module
+    const quizAttempts = await db.quizAttempt.findMany({
+      where: { userId, moduleId: id },
+      orderBy: { completedAt: 'desc' },
+    });
+
+    // Include all modules in the path for navigation (including path modules list)
+    const moduleWithExtras = {
+      ...moduleData,
+      progress: userProgress ? [userProgress] : [],
+      quizAttempts,
+      path: {
+        ...moduleData.path,
+        modules: pathModules,
+      },
+    };
+
     return NextResponse.json({
       success: true,
-      module: moduleData,
+      module: moduleWithExtras,
       pathModules,
       userProgress,
     });

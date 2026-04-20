@@ -15,8 +15,8 @@ export async function GET(request: Request) {
     const where: Record<string, unknown> = { role: { not: 'admin' } };
     if (search) {
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { email: { contains: search, mode: 'insensitive' } },
+        { name: { contains: search } },
+        { email: { contains: search } },
       ];
     }
     if (plan) where.plan = plan;

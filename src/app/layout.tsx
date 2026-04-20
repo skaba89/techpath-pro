@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { ThemeProvider } from "@/components/theme-provider";
+import { XpToastProvider } from "@/components/xp-toast";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,6 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://techpath.pro"),
   title: {
     default: "TechPath Pro — De zéro à mission-ready",
     template: "%s — TechPath Pro",
@@ -43,8 +46,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang="fr" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
+      <body className="min-h-full flex flex-col font-sans">
+        <ThemeProvider>
+          <XpToastProvider>
+            {children}
+          </XpToastProvider>
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

@@ -26,6 +26,7 @@ export default function LeaderboardPage() {
   const fetchLeaderboard = useCallback(async () => {
     try {
       const res = await fetch(`/api/leaderboard?period=${period}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data.success) setLeaderboard(data.leaderboard);
     } catch (e) {
@@ -77,7 +78,7 @@ export default function LeaderboardPage() {
             <div>
               <p className="text-white/70 text-sm">Votre position</p>
               <div className="text-4xl font-extrabold mt-1">#{myRank}</div>
-              <p className="text-white/70 text-sm mt-1">{user.xp.toLocaleString()} XP · Niveau {user.level}</p>
+              <p className="text-white/70 text-sm mt-1">{(user.xp ?? 0).toLocaleString()} XP · Niveau {user.level ?? 0}</p>
             </div>
             <div className="text-6xl">🏆</div>
           </div>

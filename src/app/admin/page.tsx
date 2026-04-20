@@ -195,6 +195,17 @@ export default function AdminPage() {
     );
   }
 
+  // Guard: redirect non-admin users immediately (no flash)
+  if (user && user.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-bg flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-text-light">Redirection...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-bg">
       {/* Toast */}
@@ -717,7 +728,7 @@ export default function AdminPage() {
                       { label: 'Certificats', current: stats.totalCertificates, target: 100, unit: '' },
                       { label: 'Revenus', current: stats.monthlyRevenue, target: 5000, unit: '€' },
                     ].map((kpi, i) => {
-                      const pct = Math.min(Math.round((kpi.current / kpi.target) * 100), 100);
+                      const pct = kpi.target > 0 ? Math.min(Math.round((kpi.current / kpi.target) * 100), 100) : 0;
                       return (
                         <div key={i} className="p-4 rounded-xl bg-bg text-center">
                           <div className="text-sm text-text-light mb-2">{kpi.label}</div>

@@ -17,6 +17,7 @@ const PUBLIC_API_ROUTES = [
   '/api/auth/login',
   '/api/auth/register',
   '/api/paths',
+  '/api/stripe/webhook', // Stripe sends webhooks without JWT
 ];
 
 // Routes that require admin role

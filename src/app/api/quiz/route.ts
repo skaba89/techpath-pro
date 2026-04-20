@@ -24,8 +24,21 @@ export async function POST(request: Request) {
     const parsedAnswers = typeof answers === 'string' ? JSON.parse(answers) : answers;
     const totalQuestions = parsedAnswers.length;
     const correctAnswers = parsedAnswers.filter((a: { correct: boolean }) => a.correct).length;
-    const score = Math.round((correctAnswers / totalQuestions) * 100);
+    const score = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
     const passed = score >= 70;
+
+    // Cap XP gains to prevent abuse (max 3 quiz XP awards per module per day)
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayQuizXpCount = await db.notification.count({
+      where: {
+        userId,
+        type: 'achievement',
+        message: { startsWith: 'quiz:' },
+        createdAt: { gte: todayStart.toISOString() },
+      },
+    });
+    const canEarnXp = todayQuizXpCount < 3;
 
     // Create or update quiz attempt
     const attempt = await db.quizAttempt.upsert({
@@ -68,13 +81,25 @@ export async function POST(request: Request) {
         },
       });
 
-      // Award XP
-      const xpGain = moduleData.type === 'project' ? 50 : moduleData.type === 'quiz' ? 30 : 20;
-      await db.user.update({
-        where: { id: userId },
+      // Award XP only if within daily limit
+      if (canEarnXp) {
+        const xpGain = moduleData.type === 'project' ? 50 : moduleData.type === 'quiz' ? 30 : 20;
+        await db.user.update({
+          where: { id: userId },
+          data: {
+            xp: { increment: xpGain },
+            lastActiveAt: new Date(),
+          },
+        });
+      }
+
+      // Record quiz completion (non-ai_usage type, just a regular activity record)
+      await db.notification.create({
         data: {
-          xp: { increment: xpGain },
-          lastActiveAt: new Date(),
+          userId,
+          title: '[QUIZ] Quiz complété',
+          message: `quiz: ${moduleData.title} — Score: ${score}%`,
+          type: 'achievement',
         },
       });
     }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
 
@@ -36,6 +37,48 @@ const plans = [
 
 export default function SubscriptionPage() {
   const { user, loading } = useAuth(true);
+  const [upgrading, setUpgrading] = useState<string | null>(null);
+
+  const handleUpgrade = async (planId: string) => {
+    setUpgrading(planId);
+    try {
+      const res = await fetch('/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planId }),
+      });
+      const data = await res.json();
+      if (data.success && data.url) {
+        window.location.href = data.url;
+      } else {
+        alert(data.message || 'Erreur lors de la redirection vers Stripe');
+      }
+    } catch {
+      alert('Erreur de connexion');
+    } finally {
+      setUpgrading(null);
+    }
+  };
+
+  const handlePortal = async () => {
+    setUpgrading('portal');
+    try {
+      const res = await fetch('/api/stripe/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
+      if (data.success && data.url) {
+        window.location.href = data.url;
+      } else {
+        alert(data.message || 'Erreur lors de l\'ouverture du portail');
+      }
+    } catch {
+      alert('Erreur de connexion');
+    } finally {
+      setUpgrading(null);
+    }
+  };
 
   if (loading || !user) return null;
 
@@ -122,8 +165,12 @@ export default function SubscriptionPage() {
                 ) : plan.id === 'enterprise' ? (
                   <button className="w-full py-3 rounded-xl bg-primary/5 text-primary font-semibold text-sm hover:bg-primary/10 transition">Nous contacter</button>
                 ) : (
-                  <button className="w-full py-3 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accent-light transition shadow-lg shadow-accent/20">
-                    {plan.price && Number(plan.price) > Number(currentPlan.price) ? 'Upgrade →' : 'Downgrade'}
+                  <button
+                    onClick={() => handleUpgrade(plan.id)}
+                    disabled={upgrading === plan.id}
+                    className="w-full py-3 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accent-light transition shadow-lg shadow-accent/20 disabled:opacity-50"
+                  >
+                    {upgrading === plan.id ? 'Redirection...' : plan.price && Number(plan.price) > Number(currentPlan.price) ? 'Upgrade →' : 'Downgrade'}
                   </button>
                 )}
               </div>

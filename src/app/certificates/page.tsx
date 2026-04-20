@@ -49,7 +49,7 @@ export default function CertificatesPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `certificat-${cert.certNumber}.svg`;
+      a.download = `certificat-${cert.certNumber}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -62,13 +62,14 @@ export default function CertificatesPage() {
   };
 
   const handleShare = (cert: CertificateItem) => {
-    const text = `🏅 J'ai obtenu le certificat "${cert.title}" - Niveau ${cert.level} (${levelLabels[cert.level]}) sur TechPath Pro ! #TechPathPro`;
+    const safeLevelIdx = Math.min(Math.max(cert.level, 0), levelLabels.length - 1);
+    const text = `🏅 J'ai obtenu le certificat "${cert.title}" - Niveau ${cert.level} (${levelLabels[safeLevelIdx]}) sur TechPath Pro ! #TechPathPro`;
     if (navigator.share) {
-      navigator.share({ title: 'Mon certificat TechPath Pro', text, url: `https://techpath.pro/verify/${cert.certNumber}` });
+      navigator.share({ title: 'Mon certificat TechPath Pro', text, url: `https://techpath.pro/verify/${cert.certNumber}` }).catch(() => {});
     } else {
-      navigator.clipboard.writeText(text);
-      setShareToast(cert.id);
-      setTimeout(() => setShareToast(null), 2000);
+      navigator.clipboard.writeText(text)
+        .then(() => { setShareToast(cert.id); setTimeout(() => setShareToast(null), 2000); })
+        .catch(() => alert('Impossible de copier le lien'));
     }
   };
 
@@ -134,9 +135,9 @@ export default function CertificatesPage() {
                 <div className="relative p-8 rounded-xl border-2 border-dashed border-accent/30 bg-gradient-to-br from-accent/5 to-accent/10 mb-4 text-center">
                   <div className="text-5xl mb-3">🏅</div>
                   <h3 className="text-lg font-extrabold text-primary">{cert.title}</h3>
-                  <div className="text-sm text-text-light mt-1">Niveau {cert.level} — {levelLabels[cert.level] || 'N/A'}</div>
+                  <div className="text-sm text-text-light mt-1">Niveau {cert.level} — {levelLabels[Math.min(Math.max(cert.level, 0), levelLabels.length - 1)] || 'N/A'}</div>
                   <div className="mt-4 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-                    {levelLabels[cert.level] || 'N/A'}
+                    {levelLabels[Math.min(Math.max(cert.level, 0), levelLabels.length - 1)] || 'N/A'}
                   </div>
                 </div>
 
@@ -161,7 +162,7 @@ export default function CertificatesPage() {
                           key={i}
                           className="w-6 h-2 rounded-full"
                           style={{
-                            backgroundColor: i <= cert.level ? levelColors[cert.level] : '#E5E7EB',
+                            backgroundColor: i <= cert.level ? levelColors[Math.min(Math.max(cert.level, 0), levelColors.length - 1)] : '#E5E7EB',
                           }}
                         />
                       ))}
