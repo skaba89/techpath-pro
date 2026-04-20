@@ -1,11 +1,20 @@
 import { NextResponse } from 'next/server';
+import PDFDocument from 'pdfkit';
 import { db } from '@/lib/db';
 import { getAuthenticatedUser, unauthorizedResponse } from '@/lib/api-auth';
 
-const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert / Mission-ready'];
+const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert'];
+const levelDotColors = ['#6B7280', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
+
+const ACCENT = '#C75B39';
+const PRIMARY = '#2D3748';
+const MUTED = '#718096';
+const LIGHT = '#A0AEC0';
+const BORDER = '#CBD5E0';
+const DOT_EMPTY = '#E5E7EB';
 
 /**
- * GET /api/certificates/[id]/pdf — Generate a downloadable certificate (SVG format)
+ * GET /api/certificates/[id]/pdf — Generate a downloadable certificate (PDF format)
  */
 export async function GET(
   request: Request,
@@ -33,9 +42,8 @@ export async function GET(
       return NextResponse.json({ success: false, message: 'Accès refusé' }, { status: 403 });
     }
 
-    // Generate SVG certificate (high-quality, vector-based)
-    const svg = generateCertificateSVG({
-      userName: certificate.user.name,
+    const pdfBuffer = await generateCertificatePDF({
+      userName: certificate.user.name || 'Apprenant',
       title: certificate.title,
       level: certificate.level,
       levelLabel: levelLabels[certificate.level] || 'N/A',
@@ -43,11 +51,10 @@ export async function GET(
       issuedAt: certificate.issuedAt,
     });
 
-    // Return SVG as downloadable file
-    return new NextResponse(svg, {
+    return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
-        'Content-Type': 'image/svg+xml',
-        'Content-Disposition': `attachment; filename="certificat-${certificate.certNumber}.svg"`,
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="certificat-${certificate.certNumber}.pdf"`,
       },
     });
   } catch {
@@ -55,165 +62,202 @@ export async function GET(
   }
 }
 
-function generateCertificateSVG(data: {
+async function generateCertificatePDF(data: {
   userName: string;
   title: string;
   level: number;
   levelLabel: string;
   certNumber: string;
   issuedAt: Date;
-}): string {
+}): Promise<Uint8Array> {
+  const doc = new PDFDocument({
+    size: 'A4',
+    layout: 'landscape',
+    margins: { top: 40, bottom: 40, left: 50, right: 50 },
+  });
+
+  const chunks: Uint8Array[] = [];
+  doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+
+  const pdfPromise = new Promise<Uint8Array>((resolve) => {
+    doc.on('end', () => {
+      const totalLength = chunks.reduce((acc, c) => acc + c.length, 0);
+      const result = new Uint8Array(totalLength);
+      let offset = 0;
+      for (const chunk of chunks) {
+        result.set(chunk, offset);
+        offset += chunk.length;
+      }
+      resolve(result);
+    });
+  });
+
+  // Page dimensions (A4 landscape): 842 x 595
+  const pageW = 842;
+  const pageH = 595;
+  const margin = 50;
+
+  // ─── Background ───
+  doc.rect(0, 0, pageW, pageH).fill('#FAFBFC');
+
+  // ─── Outer border (accent, rounded corners) ───
+  drawRoundedRect(doc, 24, 24, pageW - 48, pageH - 48, 8);
+  doc.strokeColor(ACCENT).lineWidth(2).strokeOpacity(0.3).stroke();
+  doc.strokeOpacity(1);
+
+  // ─── Inner border (primary, rounded corners) ───
+  drawRoundedRect(doc, 32, 32, pageW - 64, pageH - 64, 6);
+  doc.strokeColor(PRIMARY).lineWidth(1).strokeOpacity(0.15).stroke();
+  doc.strokeOpacity(1);
+
+  // ─── Top accent bar ───
+  drawRoundedRect(doc, 32, 32, pageW - 64, 8, 6);
+  doc.fillColor(ACCENT).fill();
+
+  // Cover bottom corners of the accent bar
+  doc.rect(32, 36, pageW - 64, 4).fill(ACCENT);
+
+  // ─── Logo: "TP" in colored rectangle ───
+  const logoX = pageW / 2 - 24;
+  const logoY = 70;
+  drawRoundedRect(doc, logoX, logoY, 48, 48, 10);
+  doc.fillColor(ACCENT).fill();
+  doc.font('Helvetica-Bold').fontSize(22).fillColor('white')
+    .text('TP', logoX, logoY + 13, { width: 48, align: 'center' });
+
+  // ─── TechPath Pro title ───
+  const brandY = logoY + 10;
+  doc.font('Helvetica-Bold').fontSize(18).fillColor(PRIMARY)
+    .text('TechPath', pageW / 2 + 30, brandY, { continued: true })
+    .fillColor(ACCENT).text('Pro');
+  doc.font('Helvetica').fontSize(11).fillColor(MUTED)
+    .text('De zéro à mission-ready', pageW / 2 + 30, brandY + 22, { width: 120, align: 'left' });
+
+  // ─── Certificate title ───
+  doc.font('Helvetica-Bold').fontSize(36).fillColor(PRIMARY)
+    .text('CERTIFICAT', margin, 170, { width: pageW - margin * 2, align: 'center' });
+
+  doc.font('Helvetica').fontSize(14).fillColor(MUTED)
+    .text("D'ACCOMPLISSEMENT", margin, 210, { width: pageW - margin * 2, align: 'center' });
+
+  // ─── Decorative line under heading ───
+  const lineY = 235;
+  const lineCenter = pageW / 2;
+  doc.moveTo(lineCenter - 150, lineY).lineTo(lineCenter + 150, lineY)
+    .strokeColor(ACCENT).lineWidth(2).stroke();
+  doc.circle(lineCenter, lineY, 4).fill(ACCENT);
+
+  // ─── "Ce certificat est décerné à" ───
+  doc.font('Helvetica').fontSize(14).fillColor(MUTED)
+    .text('Ce certificat est décerné à', margin, 260, { width: pageW - margin * 2, align: 'center' });
+
+  // ─── User name ───
+  doc.font('Helvetica-Bold').fontSize(40).fillColor(PRIMARY)
+    .text(data.userName, margin, 285, { width: pageW - margin * 2, align: 'center' });
+
+  // ─── Decorative line under name ───
+  const nameLineY = 335;
+  doc.moveTo(pageW / 2 - 250, nameLineY).lineTo(pageW / 2 + 250, nameLineY)
+    .strokeColor(ACCENT).lineWidth(1).strokeOpacity(0.3).stroke();
+  doc.strokeOpacity(1);
+
+  // ─── "Pour avoir accompli avec succès" ───
+  doc.font('Helvetica').fontSize(14).fillColor(MUTED)
+    .text('Pour avoir accompli avec succès le parcours', margin, 355, { width: pageW - margin * 2, align: 'center' });
+
+  // ─── Course title ───
+  doc.font('Helvetica-Bold').fontSize(28).fillColor(ACCENT)
+    .text(data.title, margin, 380, { width: pageW - margin * 2, align: 'center' });
+
+  // ─── Level badge ───
+  const badgeW = 220;
+  const badgeH = 36;
+  const badgeX = pageW / 2 - badgeW / 2;
+  const badgeY = 420;
+  drawRoundedRect(doc, badgeX, badgeY, badgeW, badgeH, 18);
+  doc.fillColor(PRIMARY).fill();
+  doc.font('Helvetica-Bold').fontSize(14).fillColor('white')
+    .text(`Niveau ${data.level} — ${data.levelLabel}`, badgeX, badgeY + 10, { width: badgeW, align: 'center' });
+
+  // ─── Level progress dots ───
+  const dotsY = 478;
+  const dotsStartX = pageW / 2 - (5 * 40) / 2;
+  for (let i = 0; i <= 5; i++) {
+    const cx = dotsStartX + i * 40;
+    const filled = i <= data.level;
+    const color = filled ? levelDotColors[Math.min(i, levelDotColors.length - 1)] : DOT_EMPTY;
+
+    doc.circle(cx, dotsY, 12).fill(color);
+    doc.font('Helvetica-Bold').fontSize(10).fillColor(filled ? 'white' : '#9CA3AF')
+      .text(`N${i}`, cx - 12, dotsY - 5, { width: 24, align: 'center' });
+  }
+
+  // ─── Date and cert number ───
   const date = new Date(data.issuedAt).toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
 
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1056 816" width="1056" height="816">
-  <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#FAFBFC;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#F0F2F5;stop-opacity:1" />
-    </linearGradient>
-    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" style="stop-color:#C75B39;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#E07A5F;stop-opacity:1" />
-    </linearGradient>
-    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" style="stop-color:#2D3748;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#4A5568;stop-opacity:1" />
-    </linearGradient>
-    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="2" stdDeviation="6" flood-opacity="0.08"/>
-    </filter>
-  </defs>
+  doc.font('Helvetica').fontSize(12).fillColor(MUTED)
+    .text(`Délivré le ${date}`, margin, 515, { width: (pageW - margin * 2) / 2, align: 'center' });
+  doc.font('Helvetica').fontSize(12).fillColor(MUTED)
+    .text(`N° ${data.certNumber}`, pageW / 2, 515, { width: (pageW - margin * 2) / 2, align: 'center' });
 
-  <!-- Background -->
-  <rect width="1056" height="816" fill="url(#bgGrad)" rx="0"/>
+  // ─── Signature lines ───
+  const sigY = 545;
+  // Left signature
+  const leftSigCenter = pageW / 4 + 10;
+  doc.moveTo(leftSigCenter - 70, sigY).lineTo(leftSigCenter + 70, sigY)
+    .strokeColor(BORDER).lineWidth(1).stroke();
+  doc.font('Helvetica').fontSize(10).fillColor(LIGHT)
+    .text('Directeur Pédagogique', leftSigCenter - 70, sigY + 5, { width: 140, align: 'center' });
 
-  <!-- Outer border -->
-  <rect x="24" y="24" width="1008" height="768" fill="none" stroke="#C75B39" stroke-width="2" rx="8" opacity="0.3"/>
-  <rect x="32" y="32" width="992" height="752" fill="none" stroke="#2D3748" stroke-width="1" rx="6" opacity="0.15"/>
+  // Right signature
+  const rightSigCenter = (3 * pageW) / 4 - 10;
+  doc.moveTo(rightSigCenter - 70, sigY).lineTo(rightSigCenter + 70, sigY)
+    .strokeColor(BORDER).lineWidth(1).stroke();
+  doc.font('Helvetica').fontSize(10).fillColor(LIGHT)
+    .text('TechPath Pro', rightSigCenter - 70, sigY + 5, { width: 140, align: 'center' });
 
-  <!-- Top accent bar -->
-  <rect x="32" y="32" width="992" height="8" fill="url(#accentGrad)" rx="6"/>
-  <rect x="32" y="36" width="992" height="4" fill="url(#accentGrad)"/>
+  // ─── Seal / Brand mark (circular) ───
+  const sealX = pageW / 2;
+  const sealY = sigY;
+  doc.circle(sealX, sealY, 28).strokeColor(ACCENT).lineWidth(2).strokeOpacity(0.4).stroke();
+  doc.strokeOpacity(1);
+  doc.circle(sealX, sealY, 22).strokeColor(PRIMARY).lineWidth(1).strokeOpacity(0.3).stroke();
+  doc.strokeOpacity(1);
+  doc.font('Helvetica-Bold').fontSize(8).fillColor(ACCENT)
+    .text('TECHPATH', sealX - 22, sealY - 8, { width: 44, align: 'center' });
+  doc.font('Helvetica-Bold').fontSize(8).fillColor(PRIMARY)
+    .text('PRO', sealX - 22, sealY + 2, { width: 44, align: 'center' });
 
-  <!-- Logo / Brand -->
-  <rect x="428" y="80" width="48" height="48" rx="10" fill="url(#accentGrad)"/>
-  <text x="452" y="112" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="white" text-anchor="middle">TP</text>
+  // ─── Bottom accent bar ───
+  drawRoundedRect(doc, 32, pageH - 40, pageW - 64, 8, 6);
+  doc.fillColor(ACCENT).fill();
+  doc.rect(32, pageH - 40, pageW - 64, 4).fill(ACCENT);
 
-  <!-- TechPath Pro text -->
-  <text x="528" y="100" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#2D3748" text-anchor="middle">
-    TechPath<tspan fill="#C75B39">Pro</tspan>
-  </text>
-  <text x="528" y="120" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#718096" text-anchor="middle">
-    De zéro à mission-ready
-  </text>
+  // ─── Verification URL ───
+  doc.font('Helvetica').fontSize(9).fillColor(LIGHT)
+    .text(`Vérifiez l'authenticité : techpath.pro/verify/${data.certNumber}`, margin, pageH - 48, { width: pageW - margin * 2, align: 'center' });
 
-  <!-- Certificate title -->
-  <text x="528" y="200" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="bold" fill="#2D3748" text-anchor="middle" letter-spacing="4">
-    CERTIFICAT
-  </text>
-  <text x="528" y="230" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#718096" text-anchor="middle" letter-spacing="2">
-    D'ACCOMPLISSEMENT
-  </text>
+  // ─── Finish ───
+  doc.end();
 
-  <!-- Decorative line -->
-  <line x1="378" y1="250" x2="678" y2="250" stroke="url(#accentGrad)" stroke-width="2"/>
-  <circle cx="528" cy="250" r="4" fill="#C75B39"/>
-
-  <!-- "Ce certificat est décerné à" -->
-  <text x="528" y="300" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#718096" text-anchor="middle">
-    Ce certificat est décerné à
-  </text>
-
-  <!-- User name -->
-  <text x="528" y="355" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="bold" fill="#2D3748" text-anchor="middle">
-    ${escapeXml(data.userName)}
-  </text>
-
-  <!-- Decorative line under name -->
-  <line x1="278" y1="375" x2="778" y2="375" stroke="#C75B39" stroke-width="1" opacity="0.3"/>
-
-  <!-- "Pour avoir accompli avec succès" -->
-  <text x="528" y="420" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#718096" text-anchor="middle">
-    Pour avoir accompli avec succès le parcours
-  </text>
-
-  <!-- Course title -->
-  <text x="528" y="465" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="bold" fill="#C75B39" text-anchor="middle">
-    ${escapeXml(data.title)}
-  </text>
-
-  <!-- Level badge -->
-  <rect x="428" y="490" width="200" height="36" rx="18" fill="url(#headerGrad)" filter="url(#shadow)"/>
-  <text x="528" y="514" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">
-    Niveau ${data.level} — ${escapeXml(data.levelLabel)}
-  </text>
-
-  <!-- Level progress dots -->
-  ${generateLevelDots(data.level)}
-
-  <!-- Date and cert number -->
-  <text x="328" y="630" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#718096" text-anchor="middle">
-    Délivré le ${date}
-  </text>
-  <text x="728" y="630" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#718096" text-anchor="middle">
-    N° ${data.certNumber}
-  </text>
-
-  <!-- Signature lines -->
-  <line x1="258" y1="680" x2="398" y2="680" stroke="#CBD5E0" stroke-width="1"/>
-  <text x="328" y="700" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A0AEC0" text-anchor="middle">
-    Directeur Pédagogique
-  </text>
-
-  <line x1="658" y1="680" x2="798" y2="680" stroke="#CBD5E0" stroke-width="1"/>
-  <text x="728" y="700" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#A0AEC0" text-anchor="middle">
-    TechPath Pro
-  </text>
-
-  <!-- Seal -->
-  <circle cx="528" cy="680" r="28" fill="none" stroke="#C75B39" stroke-width="2" opacity="0.4"/>
-  <circle cx="528" cy="680" r="22" fill="none" stroke="#2D3748" stroke-width="1" opacity="0.3"/>
-  <text x="528" y="676" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#C75B39" text-anchor="middle">TECHPATH</text>
-  <text x="528" y="688" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#2D3748" text-anchor="middle">PRO</text>
-
-  <!-- Bottom accent bar -->
-  <rect x="32" y="776" width="992" height="8" fill="url(#accentGrad)" rx="6"/>
-  <rect x="32" y="776" width="992" height="4" fill="url(#accentGrad)"/>
-
-  <!-- Verification URL -->
-  <text x="528" y="748" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#A0AEC0" text-anchor="middle">
-    Vérifiez l'authenticité : techpath.pro/verify/${data.certNumber}
-  </text>
-</svg>`;
+  return pdfPromise;
 }
 
-function generateLevelDots(currentLevel: number): string {
-  const colors = ['#6B7280', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
-  let dots = '';
-  for (let i = 0; i <= 5; i++) {
-    const x = 428 + i * 40;
-    const filled = i <= currentLevel;
-    const color = filled ? colors[Math.min(i, colors.length - 1)] : '#E5E7EB';
-    dots += `<circle cx="${x}" cy="560" r="12" fill="${color}" opacity="${filled ? 1 : 0.4}"/>`;
-    if (filled) {
-      dots += `<text x="${x}" y="564" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" fill="white" text-anchor="middle">N${i}</text>`;
-    } else {
-      dots += `<text x="${x}" y="564" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#9CA3AF" text-anchor="middle">N${i}</text>`;
-    }
-  }
-  return dots;
-}
-
-function escapeXml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+/**
+ * Draw a rounded rectangle path (does not fill or stroke — call .fill() or .stroke() after)
+ */
+function drawRoundedRect(doc: InstanceType<typeof PDFDocument>, x: number, y: number, w: number, h: number, r: number) {
+  doc.moveTo(x + r, y)
+    .lineTo(x + w - r, y)
+    .quadraticCurveTo(x + w, y, x + w, y + r)
+    .lineTo(x + w, y + h - r)
+    .quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+    .lineTo(x + r, y + h)
+    .quadraticCurveTo(x, y + h, x, y + h - r)
+    .lineTo(x, y + r)
+    .quadraticCurveTo(x, y, x + r, y);
 }

@@ -347,3 +347,35 @@ Stage Summary:
 - 3 orphaned components integrated: DailyChallengeCard, ShareProgress, LevelUpModal
 - BadgeGallery component integrated in profile page
 - All features tested and working
+
+---
+Task ID: improvement-round-1
+Agent: main
+Task: Evolution et amélioration du projet TechPath Pro
+
+Work Log:
+- Created /api/admin/analytics/route.ts — real DB data for admin charts (monthly revenue, weekly activity, level distribution, engagement metrics)
+- Updated /admin/page.tsx — replaced all 4 hardcoded data sections with real API data
+- Updated /subscription/page.tsx — replaced mock billing history with real Invoice data from DB
+- Migrated /page.tsx (landing page) — replaced static @/lib/data imports with API fetch from /api/paths
+- Cleaned /lib/data.ts — removed mockProgress, mockRecommendations, getModulesForPath, getModuleTitle (only levelLabels kept)
+- Created /api/daily-challenge/route.ts — GET for completion status, POST for completing + XP awarding
+- Updated /components/daily-challenge.tsx — added completion tracking, XP awarding, completed/pending states
+- Created /api/badges/progress/route.ts — computes real progress data for ALL 20 badges
+- Updated /components/badge-gallery.tsx — all badges now show real progress (excellence, data-lover, cloud-guru, devops-pro, weekend-warrior, etc.)
+- Updated /profile/page.tsx — fetches full badge progress from API
+- Installed pdfkit + @types/pdfkit
+- Rewrote /api/certificates/[id]/pdf/route.ts — generates actual PDF certificates (was SVG only)
+- Updated /certificates/page.tsx — references PDF instead of SVG
+- Fixed TypeScript error in PDF route (PDFDocument type)
+- Build: 0 errors, 57 pages generated successfully
+
+Stage Summary:
+- All admin analytics now use real database data
+- Landing page fetches paths dynamically from API
+- Billing history shows real invoices from the database
+- Daily challenges now track completion and award XP
+- All 20 badges have real progress tracking (8 previously stuck at 0)
+- Certificates generate as proper PDF files
+- Legacy data.ts cleaned up
+- TypeScript: 0 errors, Build: SUCCESS

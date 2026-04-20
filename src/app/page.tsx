@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { paths, levelLabels } from '@/lib/data';
 import Link from 'next/link';
+
+const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert / Mission-ready'];
 
 const features = [
   { icon: '🎯', title: 'Parcours adaptatifs', desc: 'Un parcours unique généré par IA selon votre niveau, vos objectifs et votre rythme.' },
@@ -58,9 +59,18 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState('Tous');
   const [isVisible, setIsVisible] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [paths, setPaths] = useState<Array<{ id: string; slug: string; title: string; domain: string; category: string; description: string; icon: string; levelCount: number; durationWeeks: number; modulesCount: number; color: string }>>([]);
+  const [pathsLoading, setPathsLoading] = useState(true);
 
   useEffect(() => {
     setIsVisible(true);
+    fetch('/api/paths')
+      .then(r => r.json())
+      .then(data => {
+        if (data.success && Array.isArray(data.paths)) setPaths(data.paths);
+      })
+      .catch(console.error)
+      .finally(() => setPathsLoading(false));
   }, []);
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
@@ -225,26 +235,46 @@ export default function Home() {
             ))}
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredPaths.map(p => (
-              <Link
-                key={p.id}
-                href={`/paths/${p.slug}`}
-                className="p-5 rounded-2xl bg-white border border-border hover:border-accent/30 hover:shadow-lg transition-all duration-300 group"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="text-4xl">{p.icon}</div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-primary group-hover:text-accent transition truncate">{p.title}</h3>
-                    <p className="text-xs text-text-light mt-1 line-clamp-2">{p.description}</p>
-                    <div className="flex items-center gap-3 mt-3">
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{p.levelCount} niveaux</span>
-                      <span className="text-xs text-text-light">{p.durationWeeks} sem.</span>
-                      <span className="text-xs text-text-light">{p.modulesCount} modules</span>
+            {pathsLoading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="p-5 rounded-2xl bg-white border border-border animate-pulse">
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-lg bg-gray-200" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 bg-gray-200 rounded w-3/4" />
+                      <div className="h-3 bg-gray-100 rounded w-full" />
+                      <div className="h-3 bg-gray-100 rounded w-1/2" />
                     </div>
                   </div>
                 </div>
-              </Link>
-            ))}
+              ))
+            ) : filteredPaths.length > 0 ? (
+              filteredPaths.map(p => (
+                <Link
+                  key={p.id}
+                  href={`/paths/${p.slug}`}
+                  className="p-5 rounded-2xl bg-white border border-border hover:border-accent/30 hover:shadow-lg transition-all duration-300 group"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="text-4xl">{p.icon}</div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-primary group-hover:text-accent transition truncate">{p.title}</h3>
+                      <p className="text-xs text-text-light mt-1 line-clamp-2">{p.description}</p>
+                      <div className="flex items-center gap-3 mt-3">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{p.levelCount} niveaux</span>
+                        <span className="text-xs text-text-light">{p.durationWeeks} sem.</span>
+                        <span className="text-xs text-text-light">{p.modulesCount} modules</span>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12 text-text-light">
+                <div className="text-4xl mb-3">📚</div>
+                <p>Aucun parcours disponible pour le moment</p>
+              </div>
+            )}
           </div>
         </div>
       </section>

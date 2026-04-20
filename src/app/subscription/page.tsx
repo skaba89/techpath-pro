@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
 
@@ -38,6 +38,28 @@ const plans = [
 export default function SubscriptionPage() {
   const { user, loading } = useAuth(true);
   const [upgrading, setUpgrading] = useState<string | null>(null);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [subscription, setSubscription] = useState<any>(null);
+  const [loadingInvoices, setLoadingInvoices] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    const fetchSubscription = async () => {
+      try {
+        const res = await fetch('/api/stripe/subscription');
+        const data = await res.json();
+        if (data.success && data.subscription) {
+          setSubscription(data.subscription);
+          setInvoices(data.subscription.invoices || []);
+        }
+      } catch {
+        console.error('Failed to fetch subscription data');
+      } finally {
+        setLoadingInvoices(false);
+      }
+    };
+    fetchSubscription();
+  }, [user]);
 
   const handleUpgrade = async (planId: string) => {
     setUpgrading(planId);
@@ -181,32 +203,73 @@ export default function SubscriptionPage() {
         {/* Billing history */}
         <div className="p-6 rounded-2xl bg-white border border-border">
           <h2 className="text-lg font-bold text-primary mb-4">Historique de facturation</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left py-2 text-text-light font-medium">Date</th>
-                  <th className="text-left py-2 text-text-light font-medium">Description</th>
-                  <th className="text-left py-2 text-text-light font-medium">Montant</th>
-                  <th className="text-left py-2 text-text-light font-medium">Statut</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  { date: '01/04/2026', desc: `Plan ${currentPlan.name} - Avril 2026`, amount: currentPlan.price ? `${currentPlan.price}€` : '-', status: 'Payé' },
-                  { date: '01/03/2026', desc: `Plan ${currentPlan.name} - Mars 2026`, amount: currentPlan.price ? `${currentPlan.price}€` : '-', status: 'Payé' },
-                  { date: '01/02/2026', desc: `Plan ${currentPlan.name} - Février 2026`, amount: currentPlan.price ? `${currentPlan.price}€` : '-', status: 'Payé' },
-                ].map((invoice, i) => (
-                  <tr key={i} className="border-b border-border/50">
-                    <td className="py-3 text-primary">{invoice.date}</td>
-                    <td className="py-3 text-text-light">{invoice.desc}</td>
-                    <td className="py-3 font-medium text-primary">{invoice.amount}</td>
-                    <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-success/10 text-success text-xs font-medium">{invoice.status}</span></td>
+          {loadingInvoices ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : invoices.length === 0 ? (
+            <p className="text-text-light text-sm py-6 text-center">Aucune facture pour le moment</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-2 text-text-light font-medium">Date</th>
+                    <th className="text-left py-2 text-text-light font-medium">Description</th>
+                    <th className="text-left py-2 text-text-light font-medium">Montant</th>
+                    <th className="text-left py-2 text-text-light font-medium">Statut</th>
+                    <th className="text-left py-2 text-text-light font-medium">Facture</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {invoices.map((invoice) => {
+                    const formatDate = (dateStr: string) => {
+                      const d = new Date(dateStr);
+                      return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                    };
+                    const formatAmount = (amount: number, currency: string | null) => {
+                      const euros = amount / 100;
+                      return euros.toLocaleString('fr-FR', { style: 'currency', currency: (currency || 'eur').toUpperCase() });
+                    };
+                    const statusMap: Record<string, { label: string; className: string }> = {
+                      paid: { label: 'Payé', className: 'bg-success/10 text-success' },
+                      pending: { label: 'En attente', className: 'bg-yellow-100 text-yellow-700' },
+                      failed: { label: 'Échoué', className: 'bg-red-100 text-red-600' },
+                    };
+                    const statusInfo = statusMap[invoice.status || ''] || { label: invoice.status || '-', className: 'bg-gray-100 text-gray-600' };
+
+                    return (
+                      <tr key={invoice.id} className="border-b border-border/50">
+                        <td className="py-3 text-primary">{formatDate(invoice.paidAt || invoice.createdAt)}</td>
+                        <td className="py-3 text-text-light">{invoice.description || '-'}</td>
+                        <td className="py-3 font-medium text-primary">{formatAmount(invoice.amount, invoice.currency)}</td>
+                        <td className="py-3">
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusInfo.className}`}>
+                            {statusInfo.label}
+                          </span>
+                        </td>
+                        <td className="py-3">
+                          {invoice.pdfUrl ? (
+                            <a
+                              href={invoice.pdfUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-accent hover:text-accent-light transition text-xs font-medium"
+                            >
+                              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17v3a2 2 0 002 2h14a2 2 0 002-2v-3" /></svg>
+                              Télécharger
+                            </a>
+                          ) : (
+                            <span className="text-text-light/50 text-xs">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* FAQ */}

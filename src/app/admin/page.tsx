@@ -44,6 +44,18 @@ interface PathItem {
   enrollmentCount: number;
 }
 
+interface AnalyticsData {
+  monthlyRevenue: Array<{ month: string; revenue: number }>;
+  weeklyActivity: Array<{ day: string; sessions: number }>;
+  levelDistribution: Array<{ level: number; label: string; count: number; pct: number }>;
+  engagementMetrics: {
+    moduleCompletionRate: number;
+    avgSessionTime: string;
+    avgStreak: number;
+    retention30d: number;
+  };
+}
+
 type Tab = 'overview' | 'users' | 'content' | 'analytics';
 
 const tabs: { id: Tab; label: string; icon: string }[] = [
@@ -72,6 +84,7 @@ export default function AdminPage() {
     path: { title: string; icon: string; color: string };
     _count: { progress: number; quizAttempts: number };
   }>>([]);
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -119,11 +132,19 @@ export default function AdminPage() {
     } catch (e) { console.error('Failed to fetch modules:', e); }
   }, []);
 
+  const fetchAnalytics = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/analytics');
+      const data = await res.json();
+      if (data.success) setAnalytics(data.analytics);
+    } catch (e) { console.error('Failed to fetch analytics:', e); }
+  }, []);
+
   useEffect(() => {
     if (user) {
-      Promise.all([fetchStats(), fetchUsers(), fetchContent()]).finally(() => setLoading(false));
+      Promise.all([fetchStats(), fetchUsers(), fetchContent(), fetchAnalytics()]).finally(() => setLoading(false));
     }
-  }, [user, fetchStats, fetchUsers, fetchContent]);
+  }, [user, fetchStats, fetchUsers, fetchContent, fetchAnalytics]);
 
   const handleUpdateUser = async (userId: string, updates: { role?: string; plan?: string; suspended?: boolean }) => {
     setSaving(true);
@@ -381,16 +402,19 @@ export default function AdminPage() {
                 <div className="p-6 rounded-2xl bg-white border border-border">
                   <h2 className="text-lg font-bold text-primary mb-4">Revenus mensuels</h2>
                   <div className="flex items-end gap-2 h-40">
-                    {[65, 72, 80, 78, 85, 92, 88, 95, 100, 105, 110, 118].map((val, i) => (
-                      <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                        <div className="text-[10px] text-text-light font-medium">{val}</div>
-                        <div
-                          className="w-full rounded-t-md bg-gradient-to-t from-accent to-accent-light transition-all hover:opacity-80"
-                          style={{ height: `${(val / 120) * 100}%` }}
-                        />
-                        <span className="text-[10px] text-text-light">{['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][i]}</span>
-                      </div>
-                    ))}
+                    {(analytics?.monthlyRevenue || []).map((entry, i) => {
+                      const maxVal = Math.max(...(analytics?.monthlyRevenue || []).map(e => e.revenue), 1);
+                      return (
+                        <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                          <div className="text-[10px] text-text-light font-medium">{entry.revenue}€</div>
+                          <div
+                            className="w-full rounded-t-md bg-gradient-to-t from-accent to-accent-light transition-all hover:opacity-80"
+                            style={{ height: `${(entry.revenue / maxVal) * 100}%` }}
+                          />
+                          <span className="text-[10px] text-text-light">{entry.month}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -400,10 +424,10 @@ export default function AdminPage() {
                     <h2 className="text-lg font-bold text-primary mb-4">Engagement</h2>
                     <div className="space-y-3">
                       {[
-                        { label: 'Taux de complétion modules', value: '67%', trend: '+5%', color: '#10B981' },
-                        { label: 'Temps moyen par session', value: '23 min', trend: '+2 min', color: '#3B82F6' },
-                        { label: 'Streak moyen', value: '4.2 jours', trend: '+0.8', color: '#F59E0B' },
-                        { label: 'Taux de rétention 30j', value: '82%', trend: '+3%', color: '#8B5CF6' },
+                        { label: 'Taux de complétion modules', value: `${analytics?.engagementMetrics.moduleCompletionRate ?? 0}%`, trend: '—', color: '#10B981' },
+                        { label: 'Temps moyen par session', value: analytics?.engagementMetrics.avgSessionTime ?? '—', trend: '—', color: '#3B82F6' },
+                        { label: 'Streak moyen', value: `${analytics?.engagementMetrics.avgStreak ?? 0} jours`, trend: '—', color: '#F59E0B' },
+                        { label: 'Taux de rétention 30j', value: `${analytics?.engagementMetrics.retention30d ?? 0}%`, trend: '—', color: '#8B5CF6' },
                       ].map((m, i) => (
                         <div key={i} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
                           <span className="text-sm text-text-light">{m.label}</span>
@@ -652,46 +676,37 @@ export default function AdminPage() {
                   <div className="p-6 rounded-2xl bg-white border border-border">
                     <h3 className="text-lg font-bold text-primary mb-4">Activité par jour</h3>
                     <div className="flex items-end gap-2 h-32">
-                      {[
-                        { day: 'Lun', val: 45 },
-                        { day: 'Mar', val: 62 },
-                        { day: 'Mer', val: 38 },
-                        { day: 'Jeu', val: 71 },
-                        { day: 'Ven', val: 55 },
-                        { day: 'Sam', val: 22 },
-                        { day: 'Dim', val: 15 },
-                      ].map((d, i) => (
-                        <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                          <div className="text-[10px] text-text-light">{d.val}</div>
-                          <div
-                            className="w-full rounded-t-md bg-gradient-to-t from-blue-500 to-blue-400 transition-all hover:opacity-80"
-                            style={{ height: `${(d.val / 71) * 100}%` }}
-                          />
-                          <span className="text-[10px] text-text-light">{d.day}</span>
-                        </div>
-                      ))}
+                      {(analytics?.weeklyActivity || []).map((d, i) => {
+                        const maxSessions = Math.max(...(analytics?.weeklyActivity || []).map(w => w.sessions), 1);
+                        return (
+                          <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                            <div className="text-[10px] text-text-light">{d.sessions}</div>
+                            <div
+                              className="w-full rounded-t-md bg-gradient-to-t from-blue-500 to-blue-400 transition-all hover:opacity-80"
+                              style={{ height: `${(d.sessions / maxSessions) * 100}%` }}
+                            />
+                            <span className="text-[10px] text-text-light">{d.day}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
                   <div className="p-6 rounded-2xl bg-white border border-border">
                     <h3 className="text-lg font-bold text-primary mb-4">Distribution par niveau</h3>
                     <div className="space-y-2">
-                      {[
-                        { level: 'N0 — Découverte', pct: 35, color: '#6B7280' },
-                        { level: 'N1 — Débutant', pct: 25, color: '#3B82F6' },
-                        { level: 'N2 — Junior', pct: 18, color: '#10B981' },
-                        { level: 'N3 — Intermédiaire', pct: 12, color: '#F59E0B' },
-                        { level: 'N4 — Avancé', pct: 7, color: '#EF4444' },
-                        { level: 'N5 — Expert', pct: 3, color: '#8B5CF6' },
-                      ].map((lvl, i) => (
-                        <div key={i} className="flex items-center gap-3">
-                          <span className="text-xs text-text-light w-36 truncate">{lvl.level}</span>
-                          <div className="flex-1 h-5 rounded-full bg-gray-100 overflow-hidden">
-                            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${lvl.pct}%`, backgroundColor: lvl.color }} />
+                      {(analytics?.levelDistribution || []).map((lvl, i) => {
+                        const levelColors = ['#6B7280', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
+                        return (
+                          <div key={i} className="flex items-center gap-3">
+                            <span className="text-xs text-text-light w-36 truncate">{lvl.label}</span>
+                            <div className="flex-1 h-5 rounded-full bg-gray-100 overflow-hidden">
+                              <div className="h-full rounded-full transition-all duration-500" style={{ width: `${lvl.pct}%`, backgroundColor: levelColors[i] }} />
+                            </div>
+                            <span className="text-xs font-bold" style={{ color: levelColors[i] }}>{lvl.pct}%</span>
                           </div>
-                          <span className="text-xs font-bold" style={{ color: lvl.color }}>{lvl.pct}%</span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

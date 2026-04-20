@@ -49,7 +49,7 @@ export default function CertificatesPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `certificat-${cert.certNumber}.svg`;
+      a.download = `certificat-${cert.certNumber}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -205,7 +205,7 @@ export default function CertificatesPage() {
             {[
               { step: '1', title: 'Suivez un parcours', desc: 'Inscrivez-vous à un parcours et complétez les modules de chaque niveau.' },
               { step: '2', title: 'Complétez un niveau', desc: 'Terminez tous les modules d\'un niveau pour débloquer le certificat.' },
-              { step: '3', title: 'Téléchargez et partagez', desc: 'Téléchargez votre certificat en SVG haute qualité et partagez-le sur LinkedIn.' },
+              { step: '3', title: 'Téléchargez et partagez', desc: 'Téléchargez votre certificat en PDF haute qualité et partagez-le sur LinkedIn.' },
             ].map((item, i) => (
               <div key={i} className="text-center">
                 <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-accent/10 text-accent font-bold text-lg mb-3">{item.step}</div>

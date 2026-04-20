@@ -39,11 +39,29 @@ interface ProfileData {
   totalModulesCompleted: number;
 }
 
+interface BadgeProgressData {
+  modulesCompleted?: number;
+  streak?: number;
+  certificatesCount?: number;
+  activePathsCount?: number;
+  domainsCount?: number;
+  documentsCount?: number;
+  quiz90Count?: number;
+  topRank?: number;
+  quizPerfectCount?: number;
+  completedPaths?: string[];
+  weekendStreak?: number;
+  earlyLoginCount?: number;
+  speedModuleCount?: number;
+  mentorCount?: number;
+}
+
 const levelLabels = ['Découverte', 'Débutant', 'Junior', 'Intermédiaire', 'Avancé', 'Expert / Mission-ready'];
 
 export default function ProfilePage() {
   const { user, loading: authLoading, refreshUser } = useAuth(true);
   const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [badgeProgress, setBadgeProgress] = useState<BadgeProgressData | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState('');
@@ -63,9 +81,24 @@ export default function ProfilePage() {
     }
   }, []);
 
+  const fetchBadgeProgress = useCallback(async () => {
+    try {
+      const res = await fetch('/api/badges/progress');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.success) {
+        setBadgeProgress(data.progressData);
+      }
+    } catch (e) {
+      console.error('Failed to fetch badge progress:', e);
+    }
+  }, []);
+
   useEffect(() => {
-    if (user) fetchProfile().finally(() => setLoading(false));
-  }, [user, fetchProfile]);
+    if (user) {
+      Promise.all([fetchProfile(), fetchBadgeProgress()]).finally(() => setLoading(false));
+    }
+  }, [user, fetchProfile, fetchBadgeProgress]);
 
   const handleSave = async () => {
     if (!user || !editName.trim()) return;
@@ -233,7 +266,7 @@ export default function ProfilePage() {
             description: b.description,
             earnedAt: b.earnedAt,
           }))}
-          progressData={{
+          progressData={badgeProgress || {
             modulesCompleted: profile.totalModulesCompleted,
             streak: profile.streak,
             certificatesCount: profile.certificates.length,

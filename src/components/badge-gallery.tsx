@@ -72,6 +72,12 @@ interface BadgeGalleryProps {
     documentsCount?: number;
     quiz90Count?: number;
     topRank?: number;
+    quizPerfectCount?: number;
+    completedPaths?: string[];
+    weekendStreak?: number;
+    earlyLoginCount?: number;
+    speedModuleCount?: number;
+    mentorCount?: number;
   };
 }
 
@@ -100,14 +106,21 @@ function getProgressForBadge(badge: BadgeDefinition, progressData: BadgeGalleryP
     case 'champion':
       return { current: (progressData.topRank && progressData.topRank <= 3) ? 1 : 0, total: badge.targetCount };
     case 'excellence':
+      return { current: progressData.quizPerfectCount || 0, total: badge.targetCount };
     case 'speed-runner':
+      return { current: progressData.speedModuleCount || 0, total: badge.targetCount };
     case 'leve-tot':
+      return { current: progressData.earlyLoginCount || 0, total: badge.targetCount };
     case 'data-lover':
+      return { current: (progressData.completedPaths || []).includes('data-engineer') ? 1 : 0, total: badge.targetCount };
     case 'cloud-guru':
+      return { current: (progressData.completedPaths || []).includes('cloud-engineer') ? 1 : 0, total: badge.targetCount };
     case 'devops-pro':
+      return { current: (progressData.completedPaths || []).includes('devops-platform-engineer') ? 1 : 0, total: badge.targetCount };
     case 'mentor':
+      return { current: progressData.mentorCount || 0, total: badge.targetCount };
     case 'weekend-warrior':
-      return { current: 0, total: badge.targetCount };
+      return { current: progressData.weekendStreak || 0, total: badge.targetCount };
     default:
       return { current: 0, total: badge.targetCount };
   }
