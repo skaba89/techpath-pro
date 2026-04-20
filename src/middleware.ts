@@ -10,6 +10,8 @@ const PUBLIC_ROUTES = [
   '/legal/cgu',
   '/legal/privacy',
   '/legal/notices',
+  '/verify',
+  '/contact',
 ];
 
 // API routes that don't require authentication
@@ -17,6 +19,8 @@ const PUBLIC_API_ROUTES = [
   '/api/auth/login',
   '/api/auth/register',
   '/api/paths',
+  '/api/certificates/verify',
+  '/api/contact',
   '/api/stripe/webhook', // Stripe sends webhooks without JWT
 ];
 

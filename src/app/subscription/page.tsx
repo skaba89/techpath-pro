@@ -163,7 +163,7 @@ export default function SubscriptionPage() {
                 {plan.id === user.plan ? (
                   <button className="w-full py-3 rounded-xl bg-primary/5 text-primary font-semibold text-sm cursor-default">Plan actuel</button>
                 ) : plan.id === 'enterprise' ? (
-                  <button className="w-full py-3 rounded-xl bg-primary/5 text-primary font-semibold text-sm hover:bg-primary/10 transition">Nous contacter</button>
+                  <Link href="/contact" className="block w-full py-3 rounded-xl bg-primary/5 text-primary font-semibold text-sm hover:bg-primary/10 transition text-center">Nous contacter</Link>
                 ) : (
                   <button
                     onClick={() => handleUpgrade(plan.id)}

@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
+import DailyChallengeCard from '@/components/daily-challenge';
+import ShareProgress from '@/components/share-progress';
+import LevelUpModal from '@/components/level-up-modal';
 
 interface PathStat {
   pathId: string;
@@ -55,6 +58,27 @@ interface NotificationItem {
   createdAt: string;
 }
 
+interface RecommendationItem {
+  id: string;
+  title: string;
+  pathTitle: string;
+  level: number;
+  reason: string;
+  type: 'module' | 'path' | 'project';
+}
+
+interface ActivityItem {
+  action: string;
+  detail: string;
+  time: string;
+  icon: string;
+}
+
+interface WeeklyActivityItem {
+  day: string;
+  val: number;
+}
+
 const navItems = [
   { label: 'Tableau de bord', icon: '📊', href: '/dashboard', tab: 'overview' },
   { label: 'Mes Parcours', icon: '📚', href: '/paths', tab: null },
@@ -102,6 +126,11 @@ export default function DashboardPage() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
+  const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
+  const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
+  const [weeklyActivity, setWeeklyActivity] = useState<WeeklyActivityItem[]>([]);
+  const [showLevelUp, setShowLevelUp] = useState(false);
+  const prevLevel = useRef<number | null>(null);
 
   const fetchProgress = useCallback(async () => {
     try {
@@ -146,6 +175,31 @@ export default function DashboardPage() {
     }
   }, []);
 
+  const fetchActivity = useCallback(async () => {
+    try {
+      const res = await fetch('/api/dashboard/activity');
+      const data = await res.json();
+      if (data.success) {
+        setRecentActivity(data.activity.recentActivity);
+        setWeeklyActivity(data.activity.weeklyActivity);
+      }
+    } catch (e) {
+      console.error('Failed to fetch activity:', e);
+    }
+  }, []);
+
+  const fetchRecommendations = useCallback(async () => {
+    try {
+      const res = await fetch('/api/dashboard/recommendations');
+      const data = await res.json();
+      if (data.success) {
+        setRecommendations(data.recommendations);
+      }
+    } catch (e) {
+      console.error('Failed to fetch recommendations:', e);
+    }
+  }, []);
+
   const markAllRead = async () => {
     try {
       await fetch('/api/notifications', {
@@ -165,9 +219,11 @@ export default function DashboardPage() {
         fetchDocuments(),
         fetchCertificates(),
         fetchNotifications(),
+        fetchActivity(),
+        fetchRecommendations(),
       ]).finally(() => setDataLoading(false));
     }
-  }, [user, fetchProgress, fetchDocuments, fetchCertificates, fetchNotifications]);
+  }, [user, fetchProgress, fetchDocuments, fetchCertificates, fetchNotifications, fetchActivity, fetchRecommendations]);
 
   const handleLogout = () => {
     logout();
@@ -185,20 +241,13 @@ export default function DashboardPage() {
 
   const levelPercent = progress ? Math.min(100, Math.round(((progress.xp % 5000) / 5000) * 100)) : 0;
 
-  const recommendations = [
-    { id: 'r1', title: 'Maîtriser les CTE et Window Functions SQL', pathTitle: 'SQL', level: 3, reason: 'Basé sur votre progression SQL', type: 'module' as const },
-    { id: 'r2', title: 'Débuter le parcours Airflow', pathTitle: 'Airflow', level: 0, reason: 'Complément naturel de votre parcours Data Engineer', type: 'path' as const },
-    { id: 'r3', title: 'Projet : Pipeline ETL complet', pathTitle: 'Data Engineer', level: 2, reason: 'Mettez en pratique vos compétences', type: 'project' as const },
-    { id: 'r4', title: 'Optimisation des requêtes SQL', pathTitle: 'SQL', level: 4, reason: 'Vous êtes prêt pour les techniques avancées', type: 'module' as const },
-  ];
-
-  const recentActivity = [
-    { action: 'Module complété', detail: 'SQL — Window Functions avancées', time: 'Il y a 2h', icon: '✅' },
-    { action: 'Document généré', detail: 'Support de cours SQL N3', time: 'Il y a 5h', icon: '📄' },
-    { action: 'Badge obtenu', detail: 'Streak de 10 jours 🔥', time: 'Hier', icon: '🏅' },
-    { action: 'Projet soumis', detail: 'Pipeline ETL avec Airflow', time: 'Il y a 2 jours', icon: '💻' },
-    { action: 'Niveau atteint', detail: 'Data Engineer — Niveau Junior', time: 'Il y a 3 jours', icon: '📈' },
-  ];
+  // Detect level-up for the LevelUpModal
+  useEffect(() => {
+    if (progress && prevLevel.current !== null && progress.level > prevLevel.current) {
+      setShowLevelUp(true);
+    }
+    if (progress) prevLevel.current = progress.level;
+  }, [progress]);
 
   return (
     <div className="min-h-screen bg-bg flex">
@@ -320,6 +369,14 @@ export default function DashboardPage() {
             <>
               {activeTab === 'overview' && (
                 <div className="space-y-8">
+                  {/* Level Up Modal */}
+                  <LevelUpModal
+                    newLevel={progress?.level || 0}
+                    newXP={progress?.xp || 0}
+                    visible={showLevelUp}
+                    onComplete={() => setShowLevelUp(false)}
+                  />
+
                   {/* Welcome banner */}
                   <div className="p-6 rounded-2xl bg-gradient-to-r from-primary to-primary-light text-white">
                     <div className="flex items-center justify-between flex-wrap gap-4">
@@ -335,6 +392,16 @@ export default function DashboardPage() {
                             <div className="text-xs text-white/60">de streak</div>
                           </div>
                         </div>
+                        <ShareProgress
+                          userName={user.name}
+                          level={progress?.level || 0}
+                          xp={progress?.xp || 0}
+                          activePaths={progress?.activePaths.map(p => p.pathTitle) || []}
+                          badgesCount={0}
+                          streak={progress?.streak || 0}
+                          certificatesCount={certificates.length}
+                          modulesCompleted={progress?.modulesCompleted || 0}
+                        />
                         <Link href="/documents" className="px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-accent-light transition">
                           🤖 Générer un document
                         </Link>
@@ -403,48 +470,56 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
+                  {/* Daily Challenge */}
+                  <DailyChallengeCard />
+
                   {/* AI Recommendations */}
                   <div>
                     <div className="flex items-center gap-2 mb-4">
                       <h2 className="text-xl font-bold text-primary">Recommandé pour vous</h2>
                       <span className="px-2 py-0.5 rounded-full bg-accent/10 text-accent text-xs font-medium">IA</span>
                     </div>
-                    <div className="grid md:grid-cols-2 gap-4">
-                      {recommendations.map((rec, i) => (
-                        <div key={i} className="p-5 rounded-2xl bg-white border border-border hover:border-accent/20 transition group cursor-pointer">
-                          <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-accent font-bold text-sm shrink-0">
-                              {rec.type === 'path' ? '🚀' : rec.type === 'project' ? '💻' : '📖'}
-                            </div>
-                            <div>
-                              <h3 className="font-bold text-primary text-sm group-hover:text-accent transition">{rec.title}</h3>
-                              <p className="text-xs text-text-light mt-1">{rec.reason}</p>
-                              <span className="inline-block mt-2 text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary">{rec.pathTitle} · N{rec.level}</span>
+                    {recommendations.length > 0 ? (
+                      <div className="grid md:grid-cols-2 gap-4">
+                        {recommendations.map((rec) => (
+                          <div key={rec.id} className="p-5 rounded-2xl bg-white border border-border hover:border-accent/20 transition group cursor-pointer">
+                            <div className="flex items-start gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-accent font-bold text-sm shrink-0">
+                                {rec.type === 'path' ? '🚀' : rec.type === 'project' ? '💻' : '📖'}
+                              </div>
+                              <div>
+                                <h3 className="font-bold text-primary text-sm group-hover:text-accent transition">{rec.title}</h3>
+                                <p className="text-xs text-text-light mt-1">{rec.reason}</p>
+                                <span className="inline-block mt-2 text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary">{rec.pathTitle} · N{rec.level}</span>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-6 rounded-2xl bg-white border border-border text-center">
+                        <p className="text-text-light">Commencez un parcours pour recevoir des recommandations personnalisées.</p>
+                        <Link href="/paths" className="inline-flex items-center mt-3 px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-accent-light transition">Explorer les parcours →</Link>
+                      </div>
+                    )}
                   </div>
 
                   {/* Weekly activity chart */}
                   <div className="p-5 rounded-2xl bg-white border border-border">
                     <h2 className="text-lg font-bold text-primary mb-4">Activité cette semaine</h2>
                     <div className="flex items-end gap-3 h-32">
-                      {[
-                        { day: 'Lun', val: 3 },
-                        { day: 'Mar', val: 5 },
-                        { day: 'Mer', val: 2 },
-                        { day: 'Jeu', val: 7 },
-                        { day: 'Ven', val: 4 },
-                        { day: 'Sam', val: 1 },
-                        { day: 'Dim', val: 0 },
-                      ].map((d, i) => (
-                        <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                          <div className="w-full rounded-t-md bg-gradient-to-t from-accent/80 to-accent transition-all" style={{ height: `${Math.max((d.val / 7) * 100, 4)}%` }} />
-                          <span className="text-[10px] text-text-light">{d.day}</span>
-                        </div>
-                      ))}
+                      {weeklyActivity.length > 0 ? weeklyActivity.map((d, i) => {
+                        const maxVal = Math.max(...weeklyActivity.map(w => w.val), 1);
+                        return (
+                          <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                            <div className="text-[10px] font-medium text-accent">{d.val > 0 ? d.val : ''}</div>
+                            <div className="w-full rounded-t-md bg-gradient-to-t from-accent/80 to-accent transition-all" style={{ height: `${Math.max((d.val / maxVal) * 100, 4)}%` }} />
+                            <span className="text-[10px] text-text-light">{d.day}</span>
+                          </div>
+                        );
+                      }) : (
+                        <div className="flex-1 flex items-center justify-center text-text-light text-sm py-8">Aucune activité cette semaine</div>
+                      )}
                     </div>
                   </div>
 
@@ -474,7 +549,7 @@ export default function DashboardPage() {
                     <div>
                       <h2 className="text-xl font-bold text-primary mb-4">Activité récente</h2>
                       <div className="bg-white rounded-2xl border border-border divide-y divide-border">
-                        {recentActivity.map((act, i) => (
+                        {recentActivity.length > 0 ? recentActivity.map((act, i) => (
                           <div key={i} className="flex items-center gap-4 p-4 hover:bg-bg/50 transition">
                             <span className="text-xl">{act.icon}</span>
                             <div className="flex-1">
@@ -483,7 +558,9 @@ export default function DashboardPage() {
                             </div>
                             <span className="text-xs text-text-light whitespace-nowrap">{act.time}</span>
                           </div>
-                        ))}
+                        )) : (
+                          <div className="p-6 text-center text-text-light text-sm">Aucune activité récente. Commencez un module pour voir votre progression ici.</div>
+                        )}
                       </div>
                     </div>
                   </div>

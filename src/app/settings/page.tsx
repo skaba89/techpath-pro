@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/use-auth';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 interface SettingsData {
@@ -50,6 +51,15 @@ export default function SettingsPage() {
     weeklyDigest: true,
     marketing: false,
   });
+
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarInputRef, setAvatarInputRef] = useState<HTMLInputElement | null>(null);
+
+  const router = useRouter();
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
@@ -155,9 +165,100 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteAccount = () => {
-    if (confirm('⚠️ Cette action est irréversible. Êtes-vous sûr de vouloir supprimer votre compte ? Toutes vos données seront perdues.')) {
-      showToast('Fonctionnalité en cours de développement', 'error');
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      showToast('Veuillez sélectionner une image', 'error');
+      return;
+    }
+
+    // Validate file size (max 2MB before resize)
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('L\'image est trop volumineuse (max 2 Mo)', 'error');
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      // Read and resize
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          const maxSize = 200;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > maxSize) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            }
+          } else {
+            if (height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, width, height);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+
+          const res = await fetch('/api/avatar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ avatar: dataUrl }),
+          });
+          const data = await res.json();
+
+          if (data.success) {
+            setSettings(prev => prev ? { ...prev, avatar: dataUrl } : prev);
+            showToast('Avatar mis à jour');
+            refreshUser();
+          } else {
+            showToast(data.message || 'Erreur', 'error');
+          }
+          setUploadingAvatar(false);
+        };
+        img.src = event.target?.result as string;
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      showToast('Erreur lors du chargement', 'error');
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!deletePassword) return;
+    setDeleteLoading(true);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: deletePassword }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setDeleteConfirmOpen(false);
+        setDeletePassword('');
+        await logout();
+        router.push('/');
+      } else {
+        showToast(data.message || 'Erreur lors de la suppression', 'error');
+      }
+    } catch {
+      showToast('Erreur réseau', 'error');
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -201,8 +302,31 @@ export default function SettingsPage() {
             <div className="p-6 rounded-2xl bg-white border border-border space-y-4">
               <h2 className="text-lg font-bold text-primary">Profil</h2>
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-2xl shrink-0">
-                  {settings.name.charAt(0).toUpperCase()}
+                <div className="relative group cursor-pointer" onClick={() => avatarInputRef?.click()}>
+                  {settings.avatar ? (
+                    <img src={settings.avatar} alt="Avatar" className="w-16 h-16 rounded-2xl object-cover" />
+                  ) : (
+                    <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-2xl shrink-0">
+                      {settings.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="absolute inset-0 rounded-2xl bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    {uploadingAvatar ? (
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                    )}
+                  </div>
+                  <input
+                    ref={setAvatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleAvatarUpload}
+                  />
                 </div>
                 <div className="flex-1">
                   {editingName ? (
@@ -332,12 +456,76 @@ export default function SettingsPage() {
               <p className="text-sm text-text-light">Ces actions sont irréversibles. Procédez avec précaution.</p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <button onClick={logout} className="px-4 py-2.5 rounded-xl border border-border text-primary text-sm font-medium hover:bg-bg transition">Déconnexion</button>
-                <button onClick={handleDeleteAccount} className="px-4 py-2.5 rounded-xl bg-red-100 text-red-700 text-sm font-medium hover:bg-red-200 transition">Supprimer mon compte</button>
+                <button onClick={() => setDeleteConfirmOpen(true)} className="px-4 py-2.5 rounded-xl bg-red-100 text-red-700 text-sm font-medium hover:bg-red-200 transition">Supprimer mon compte</button>
               </div>
             </div>
           </>
         ) : null}
       </main>
+
+      {/* Delete Account Confirmation Modal */}
+      {deleteConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          {/* Dark overlay backdrop */}
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => { setDeleteConfirmOpen(false); setDeletePassword(''); }} />
+          
+          {/* Modal */}
+          <div className="relative z-10 w-full max-w-md mx-4 bg-white rounded-2xl shadow-2xl p-6 space-y-5">
+            {/* Warning icon */}
+            <div className="flex items-center justify-center w-14 h-14 mx-auto rounded-full bg-red-100">
+              <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+              </svg>
+            </div>
+
+            <div className="text-center space-y-2">
+              <h3 className="text-xl font-bold text-primary">Supprimer votre compte</h3>
+              <p className="text-sm text-text-light">
+                Cette action est <span className="font-semibold text-red-600">irréversible</span>. Toutes vos données seront définitivement supprimées : progression, certificats, badges et documents.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-primary mb-1.5">
+                Confirmez avec votre mot de passe
+              </label>
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={e => setDeletePassword(e.target.value)}
+                placeholder="Votre mot de passe"
+                className="w-full px-4 py-3 rounded-xl border border-border bg-white text-primary focus:outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100"
+                autoFocus
+                onKeyDown={e => { if (e.key === 'Enter' && deletePassword && !deleteLoading) handleDeleteAccount(); }}
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => { setDeleteConfirmOpen(false); setDeletePassword(''); }}
+                disabled={deleteLoading}
+                className="flex-1 py-3 rounded-xl border border-border text-primary font-semibold text-sm hover:bg-bg transition disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={!deletePassword || deleteLoading}
+                className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {deleteLoading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Suppression...
+                  </>
+                ) : (
+                  'Supprimer définitivement'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

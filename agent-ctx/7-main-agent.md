@@ -1,40 +1,39 @@
-# Task 7 — UX Polish & Animations
+---
+Task ID: 7
+Agent: Main Agent
+Task: Create Enterprise Contact Form Page and API
 
-## Agent: Main Agent
+Work Log:
+- Created /src/app/api/contact/route.ts — public POST endpoint for enterprise contact form
+  - Validates required fields: name, email, company, message (with French error messages)
+  - Optional seats (number) field for team size
+  - Creates a notification for the admin user on successful submission
+  - Returns success message: "Votre demande a été envoyée avec succès. Notre équipe vous contactera sous 24h."
+  - Returns 400 for validation errors, 500 for server errors
+- Created /src/app/contact/page.tsx — public enterprise contact form page
+  - Header with TechPath Pro logo and "Retour à l'accueil" link
+  - Hero section with "Contactez notre équipe Enterprise" title and gradient accent text
+  - 2-column layout on desktop (form + sidebar)
+  - Left column: Form with name, email, company, seats, message fields
+  - Inline validation errors for all required fields
+  - Submit button "Envoyer la demande" with loading spinner state
+  - Success state with green checkmark and confirmation message
+  - Right column: Contact info sidebar with email (enterprise@techpath.pro), response time (24h), enterprise features (SSO/SAML, API dédiée, Support prioritaire, Formation sur site), and trust stat (200+ entreprises)
+  - "Retour à l'accueil" link at bottom
+  - Sticky footer matching project design
+  - Responsive design (mobile-first, lg breakpoint for 2-column)
+- Updated /src/middleware.ts
+  - Added '/contact' to PUBLIC_ROUTES array
+  - Added '/api/contact' to PUBLIC_API_ROUTES array
+- Updated /src/app/subscription/page.tsx
+  - Changed Enterprise "Nous contacter" button to a Link component pointing to /contact
+  - Maintained same styling (bg-primary/5, hover:bg-primary/10, text-center)
+- TypeScript check passes with 0 errors
+- ESLint: 0 new errors (pre-existing error in dashboard/page.tsx is unrelated)
 
-## Summary
-Completed all 6 sub-tasks for Phase 7 — UX Polish & Animations.
-
-## Work Done
-
-### 1. AppShell Component
-- Created `/src/components/app-shell.tsx` with consistent header (back link, title, icon, actions, theme toggle)
-- Smooth fade-in animation on page content via `animate-fade-in` class
-
-### 2. CSS Animations
-- Added 6 animation utilities to `/src/app/globals.css`:
-  - `.animate-fade-in`, `.animate-slide-up`, `.animate-scale-in`, `.animate-float`
-  - `.stagger-1` through `.stagger-6`
-  - `.animate-pulse-accent`
-
-### 3. Dashboard Skeleton Loading
-- Replaced simple spinner in `/src/app/dashboard/page.tsx` with skeleton screen
-- Skeleton welcome banner, 4 stat cards, XP bar, 2 path progress cards
-
-### 4. Navigation Progress Bar
-- Created `/src/components/navigation-progress.tsx`
-- Thin accent-colored bar at top of viewport during route transitions
-- Added to root layout
-
-### 5. Micro-interactions
-- Landing page: CSS fade-in hero, stagger stats, hover:shadow-xl features, hover:scale-[1.02] paths
-- Dashboard: animate-scale-in stats, hover:scale-[1.01] path cards, pulse on streak
-
-### 6. Login & Register Polish
-- Gradient backgrounds, animate-fade-in containers, loading spinners, press effects
-- animate-scale-in on error messages
-
-## Build Status
-- ✅ TypeScript: 0 errors
-- ✅ ESLint: clean
-- ✅ Build: 41 pages generated
+Stage Summary:
+- Enterprise contact API route created (public, no auth required)
+- Professional contact page created with form, sidebar, success/error states
+- Middleware updated with both public page route and public API route
+- Subscription page Enterprise CTA now navigates to /contact
+- All French-language UI matching project design conventions

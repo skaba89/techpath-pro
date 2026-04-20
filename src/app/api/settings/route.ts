@@ -150,3 +150,56 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ success: false, message: 'Erreur serveur' }, { status: 500 });
   }
 }
+
+/**
+ * DELETE /api/settings — Delete user account and all related data
+ */
+export async function DELETE(request: Request) {
+  try {
+    const auth = await getAuthenticatedUser(request);
+    if (!auth) return unauthorizedResponse();
+
+    const body = await request.json() as { currentPassword?: string };
+
+    if (!body.currentPassword) {
+      return NextResponse.json(
+        { success: false, message: 'Mot de passe requis pour confirmer la suppression' },
+        { status: 400 }
+      );
+    }
+
+    // Verify the user's password
+    const user = await db.user.findUnique({
+      where: { id: auth.userId },
+      select: { passwordHash: true },
+    });
+
+    if (!user) {
+      return NextResponse.json({ success: false, message: 'Utilisateur non trouvé' }, { status: 404 });
+    }
+
+    const isValid = await compare(body.currentPassword, user.passwordHash);
+    if (!isValid) {
+      return NextResponse.json(
+        { success: false, message: 'Mot de passe incorrect' },
+        { status: 400 }
+      );
+    }
+
+    // Delete all user-related data in order (respecting foreign key constraints)
+    await db.quizAttempt.deleteMany({ where: { userId: auth.userId } });
+    await db.badge.deleteMany({ where: { userId: auth.userId } });
+    await db.notification.deleteMany({ where: { userId: auth.userId } });
+    await db.certificate.deleteMany({ where: { userId: auth.userId } });
+    await db.document.deleteMany({ where: { userId: auth.userId } });
+    await db.userProgress.deleteMany({ where: { userId: auth.userId } });
+    await db.invoice.deleteMany({ where: { userId: auth.userId } });
+
+    // Finally, delete the user record
+    await db.user.delete({ where: { id: auth.userId } });
+
+    return NextResponse.json({ success: true, message: 'Compte supprimé avec succès' });
+  } catch {
+    return NextResponse.json({ success: false, message: 'Erreur serveur' }, { status: 500 });
+  }
+}

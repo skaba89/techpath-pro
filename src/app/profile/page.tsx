@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import Link from 'next/link';
+import BadgeGallery from '@/components/badge-gallery';
 
 interface Badge {
   id: string;
@@ -224,26 +225,23 @@ export default function ProfilePage() {
         </div>
 
         {/* Badges */}
-        <div className="p-6 rounded-2xl bg-white border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-primary">Badges obtenus</h2>
-            <span className="text-sm text-text-light">{profile.badges.length} badge{profile.badges.length !== 1 ? 's' : ''}</span>
-          </div>
-          {profile.badges.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {profile.badges.map((badge) => (
-                <div key={badge.id} className="p-4 rounded-xl bg-bg border border-border text-center hover:border-accent/30 hover:shadow-md transition">
-                  <div className="text-3xl mb-2">{badge.icon}</div>
-                  <h3 className="font-bold text-primary text-sm">{badge.title}</h3>
-                  <p className="text-xs text-text-light mt-1">{badge.description}</p>
-                  <p className="text-xs text-text-light mt-2">{new Date(badge.earnedAt).toLocaleDateString('fr-FR')}</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-text-light text-sm text-center py-4">Complétez des modules pour gagner des badges.</p>
-          )}
-        </div>
+        <BadgeGallery
+          earnedBadges={profile.badges.map(b => ({
+            id: b.id,
+            title: b.title,
+            icon: b.icon,
+            description: b.description,
+            earnedAt: b.earnedAt,
+          }))}
+          progressData={{
+            modulesCompleted: profile.totalModulesCompleted,
+            streak: profile.streak,
+            certificatesCount: profile.certificates.length,
+            activePathsCount: profile.activePaths.length,
+            documentsCount: profile._count.documents,
+            quiz90Count: profile._count.quizAttempts,
+          }}
+        />
 
         {/* Active paths */}
         {profile.activePaths.length > 0 && (
